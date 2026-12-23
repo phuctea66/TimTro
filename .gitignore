@@ -11,3 +11,4 @@ __pycache__/
 !.agents/skills/ui-ux-pro-max/**
 .agents/skills/**/__pycache__/
 *.pyc
+.idea/
