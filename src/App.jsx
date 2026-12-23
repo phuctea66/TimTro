@@ -51,7 +51,7 @@ const DataContext = createContext(null);
 const useData = () => useContext(DataContext);
 const read = (key, fallback) => {
   try {
-    const item = localStorage.getItem(`tronest:${key}`);
+    const item = localStorage.getItem(`timtro:${key}`);
     return item ? JSON.parse(item) : fallback;
   } catch {
     return fallback;
@@ -94,24 +94,24 @@ function DataProvider({ children }) {
   );
   const [user, setUser] = useState(() => read("user", null));
   useEffect(
-    () => localStorage.setItem("tronest:rooms", JSON.stringify(rooms)),
+    () => localStorage.setItem("timtro:rooms", JSON.stringify(rooms)),
     [rooms],
   );
   useEffect(
-    () => localStorage.setItem("tronest:profiles", JSON.stringify(profiles)),
+    () => localStorage.setItem("timtro:profiles", JSON.stringify(profiles)),
     [profiles],
   );
   useEffect(
     () =>
-      localStorage.setItem("tronest:connections", JSON.stringify(connections)),
+      localStorage.setItem("timtro:connections", JSON.stringify(connections)),
     [connections],
   );
   useEffect(
-    () => localStorage.setItem("tronest:messages", JSON.stringify(messages)),
+    () => localStorage.setItem("timtro:messages", JSON.stringify(messages)),
     [messages],
   );
   useEffect(
-    () => localStorage.setItem("tronest:user", JSON.stringify(user)),
+    () => localStorage.setItem("timtro:user", JSON.stringify(user)),
     [user],
   );
   const value = {
@@ -134,14 +134,14 @@ function Logo({ light = false }) {
     <Link
       to="/"
       className={`logo ${light ? "logo-light" : ""}`}
-      aria-label="TroNest home"
+      aria-label="TimTro home"
     >
       <span className="logo-mark">
         <HomeIcon size={19} strokeWidth={2.5} />
         <i />
       </span>
       <span>
-        tro<span>Nest</span>
+        Tim<span>Tro</span>
       </span>
     </Link>
   );
@@ -228,13 +228,13 @@ function Footer() {
         </div>
       </div>
       <div className="container footer-bottom">
-        <span>© 2026 TroNest. A home for new beginnings.</span>
+        <span>© 2026 TimTro. A home for new beginnings.</span>
         <button
           className="text-button"
           onClick={() => {
             if (confirm("Reset all demo data on this device?")) {
               ["rooms", "profiles", "connections", "messages", "user"].forEach(
-                (k) => localStorage.removeItem(`tronest:${k}`),
+                (k) => localStorage.removeItem(`timtro:${k}`),
               );
               setRooms(initialRooms);
               setProfiles(initialProfiles);
@@ -848,7 +848,7 @@ function Modal({ title, children, close, wide = false }) {
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">TRONEST</span>
+            <span className="eyebrow">TIMTRO</span>
             <h2>{title}</h2>
           </div>
           <button className="icon-button" onClick={close} aria-label="Close">
@@ -1871,7 +1871,7 @@ function ConnectionsPage() {
                 />
                 <div className="connection-info">
                   <h3>
-                    {other?.displayName || "TroNest member"}{" "}
+                    {other?.displayName || "TimTro member"}{" "}
                     <span className={`status-pill status-${c.status}`}>
                       {c.status}
                     </span>
@@ -1971,7 +1971,7 @@ function ChatPage() {
           <div>
             <strong>{other?.displayName}</strong>
             <small>
-              <span className="online-dot" /> Connected on TroNest
+              <span className="online-dot" /> Connected on TimTro
             </small>
           </div>
           <button className="icon-button" aria-label="More options">
@@ -2027,12 +2027,12 @@ function Login() {
   const nav = useNavigate();
   const location = useLocation();
   const next = new URLSearchParams(location.search).get("next") || "/";
-  const [email, setEmail] = useState("user@tronest.demo");
+  const [email, setEmail] = useState("user@timtro.demo");
   const [password, setPassword] = useState("123456");
   const [error, setError] = useState("");
   function submit(e) {
     e.preventDefault();
-    if (email === "user@tronest.demo" && password === "123456") {
+    if (email === "user@timtro.demo" && password === "123456") {
       setUser({
         id: "user-demo",
         name: "Alex Nguyen",
@@ -2042,7 +2042,7 @@ function Login() {
         avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
       });
       nav(next);
-    } else if (email === "admin@tronest.demo" && password === "admin123") {
+    } else if (email === "admin@timtro.demo" && password === "admin123") {
       setUser({
         id: "admin-demo",
         name: "Jamie",
@@ -2075,7 +2075,7 @@ function Login() {
           <ArrowLeft size={16} /> Back home
         </Link>
         <div className="login-form-inner">
-          <span className="eyebrow">WELCOME TO TRONEST</span>
+          <span className="eyebrow">WELCOME TO TIMTRO</span>
           <h1>
             Come on <em>in.</em>
           </h1>
@@ -2108,7 +2108,7 @@ function Login() {
               type="button"
               className="demo-account-btn"
               onClick={() => {
-                setEmail("user@tronest.demo");
+                setEmail("user@timtro.demo");
                 setPassword("123456");
               }}
             >
@@ -2121,14 +2121,14 @@ function Login() {
                 <span className="demo-account-name">
                   Alex Nguyen <span className="demo-badge">User</span>
                 </span>
-                <span className="demo-account-cred">user@tronest.demo / 123456</span>
+                <span className="demo-account-cred">user@timtro.demo / 123456</span>
               </div>
             </button>
             <button
               type="button"
               className="demo-account-btn"
               onClick={() => {
-                setEmail("admin@tronest.demo");
+                setEmail("admin@timtro.demo");
                 setPassword("admin123");
               }}
             >
@@ -2141,7 +2141,7 @@ function Login() {
                 <span className="demo-account-name">
                   Jamie <span className="demo-badge demo-badge-admin">Admin</span>
                 </span>
-                <span className="demo-account-cred">admin@tronest.demo / admin123</span>
+                <span className="demo-account-cred">admin@timtro.demo / admin123</span>
               </div>
             </button>
           </div>
@@ -2302,7 +2302,7 @@ function NotFound() {
         title="We couldn't find that page"
         body="Let's get you back to a place that feels right."
         action={() => window.location.assign("/")}
-        button="Back to TroNest"
+        button="Back to TimTro"
       />
     </div>
   );

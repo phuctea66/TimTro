@@ -1,4 +1,4 @@
-# TroNest
+# TimTro
 
 Website demo nền tảng hỗ trợ sinh viên và người đi làm **tìm phòng trọ** và **tìm bạn ở ghép** với các tính năng kết nối và nhắn tin mô phỏng.
 
@@ -126,8 +126,8 @@ Hệ thống có sẵn các tài khoản demo để người dùng trải nghi�
 
 | Loại tài khoản | Email đăng nhập | Mật khẩu | Quyền hạn và tính năng |
 |---|---|---|---|
-| **Người dùng (User)** | `user@tronest.demo` | `123456` | Alex Nguyen: Xem phòng, đặt lịch, tạo hồ sơ, gửi/nhận kết nối và chat trực tiếp |
-| **Quản trị viên (Admin)** | `admin@tronest.demo` | `admin123` | Jamie (Admin): Truy cập trang Quản trị (`#/admin`), duyệt/từ chối tin đăng, ẩn/khôi phục tin |
+| **Người dùng (User)** | `user@timtro.demo` | `123456` | Alex Nguyen: Xem phòng, đặt lịch, tạo hồ sơ, gửi/nhận kết nối và chat trực tiếp |
+| **Quản trị viên (Admin)** | `admin@timtro.demo` | `admin123` | Jamie (Admin): Truy cập trang Quản trị (`#/admin`), duyệt/từ chối tin đăng, ẩn/khôi phục tin |
 
 > **Mẹo:** Trên trang Đăng nhập (`#/login`), có sẵn 2 nút bấm nhanh **Quick Demo Sign In** cho User và Admin giúp đăng nhập chỉ với 1 click mà không cần gõ phím.
 

@@ -1,4 +1,4 @@
-name: Deploy TroNest to GitHub Pages
+name: Deploy TimTro to GitHub Pages
 
 on:
   push:
