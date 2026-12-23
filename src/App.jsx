@@ -20,16 +20,11 @@ import {
   ArrowRight,
   Bath,
   BedDouble,
-  Building2,
-  CalendarCheck,
   Check,
-  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
-  Copy,
-  CreditCard,
   Heart,
   Home as HomeIcon,
   KeyRound,
@@ -37,8 +32,6 @@ import {
   Menu,
   MessageCircle,
   Plus,
-  QrCode,
-  Receipt,
   Search,
   Send,
   ShieldCheck,
@@ -46,14 +39,12 @@ import {
   Sparkles,
   UserRound,
   UsersRound,
-  Wallet,
   Wifi,
   X,
 } from "lucide-react";
 import { initialRooms } from "./data/mockRooms.js";
 import { initialProfiles } from "./data/mockProfiles.js";
 import { initialConnections, initialMessages } from "./data/mockConnections.js";
-import { initialPayments, initialViewingRequests } from "./data/mockViewings.js";
 import { calculateCompatibility } from "./utils/compatibility.js";
 
 const DataContext = createContext(null);
@@ -68,73 +59,6 @@ const read = (key, fallback) => {
 };
 const money = (n) =>
   `${(Number(n || 0) / 1_000_000).toLocaleString("en-US", { maximumFractionDigits: 1 })}M VND`;
-const moneyExact = (n) => `${Number(n || 0).toLocaleString("en-US")} VND`;
-const formatDateTime = (val) => {
-  if (!val) return "—";
-  const d = new Date(val);
-  if (Number.isNaN(d.getTime())) return val;
-  return d.toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-};
-const viewingStatusLabel = (status) =>
-  ({
-    pending: "Pending confirmation",
-    confirmed: "Confirmed",
-    deposited: "Deposit paid (Demo)",
-    cancelled: "Cancelled",
-  })[status] || status;
-const getPaymentPlans = (price = 0) => [
-  {
-    id: "half-month",
-    label: "50% Deposit",
-    desc: "Reserve the room while finalizing your contract.",
-    amount: Math.round(price * 0.5),
-  },
-  {
-    id: "one-month",
-    label: "1 Month Deposit",
-    desc: "Standard security deposit to lock in the listing.",
-    amount: price,
-  },
-  {
-    id: "first-month-plus-deposit",
-    label: "1st Month + Deposit",
-    desc: "Complete move-in bundle (2 months total).",
-    amount: price * 2,
-  },
-];
-const PAYMENT_METHODS = [
-  {
-    id: "vietqr",
-    label: "VietQR (Demo)",
-    desc: "Simulated instant QR bank transfer",
-    icon: QrCode,
-  },
-  {
-    id: "momo",
-    label: "MoMo Wallet (Demo)",
-    desc: "Simulated e-wallet confirmation",
-    icon: Wallet,
-  },
-  {
-    id: "bank-transfer",
-    label: "Bank Transfer (Demo)",
-    desc: "Simulated domestic bank transfer",
-    icon: Building2,
-  },
-];
-const methodLabel = (id) =>
-  PAYMENT_METHODS.find((m) => m.id === id)?.label || id;
-const makeTxCode = () => {
-  const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
-  const rand = Math.floor(1000 + Math.random() * 9000);
-  return `TT-${stamp}-${rand}`;
-};
 const areaList = [
   "Cau Giay",
   "Thanh Xuan",
@@ -168,12 +92,6 @@ function DataProvider({ children }) {
   const [messages, setMessages] = useState(() =>
     read("messages", initialMessages),
   );
-  const [viewingRequests, setViewingRequests] = useState(() =>
-    read("viewingRequests", initialViewingRequests),
-  );
-  const [payments, setPayments] = useState(() =>
-    read("payments", initialPayments),
-  );
   const [user, setUser] = useState(() => read("user", null));
   useEffect(
     () => localStorage.setItem("timtro:rooms", JSON.stringify(rooms)),
@@ -193,18 +111,6 @@ function DataProvider({ children }) {
     [messages],
   );
   useEffect(
-    () =>
-      localStorage.setItem(
-        "timtro:viewingRequests",
-        JSON.stringify(viewingRequests),
-      ),
-    [viewingRequests],
-  );
-  useEffect(
-    () => localStorage.setItem("timtro:payments", JSON.stringify(payments)),
-    [payments],
-  );
-  useEffect(
     () => localStorage.setItem("timtro:user", JSON.stringify(user)),
     [user],
   );
@@ -217,10 +123,6 @@ function DataProvider({ children }) {
     setConnections,
     messages,
     setMessages,
-    viewingRequests,
-    setViewingRequests,
-    payments,
-    setPayments,
     user,
     setUser,
   };
@@ -307,15 +209,8 @@ function Header() {
   );
 }
 function Footer() {
-  const {
-    setRooms,
-    setProfiles,
-    setConnections,
-    setMessages,
-    setViewingRequests,
-    setPayments,
-    setUser,
-  } = useData();
+  const { setRooms, setProfiles, setConnections, setMessages, setUser } =
+    useData();
   return (
     <footer className="footer">
       <div className="container footer-top">
@@ -338,21 +233,13 @@ function Footer() {
           className="text-button"
           onClick={() => {
             if (confirm("Reset all demo data on this device?")) {
-              [
-                "rooms",
-                "profiles",
-                "connections",
-                "messages",
-                "viewingRequests",
-                "payments",
-                "user",
-              ].forEach((k) => localStorage.removeItem(`timtro:${k}`));
+              ["rooms", "profiles", "connections", "messages", "user"].forEach(
+                (k) => localStorage.removeItem(`timtro:${k}`),
+              );
               setRooms(initialRooms);
               setProfiles(initialProfiles);
               setConnections(initialConnections);
               setMessages(initialMessages);
-              setViewingRequests(initialViewingRequests);
-              setPayments(initialPayments);
               setUser(null);
             }
           }}
@@ -835,24 +722,12 @@ function Empty({ title, body, action, button = "Clear filters" }) {
 
 function RoomDetail() {
   const { id } = useParams();
-  const { rooms, viewingRequests, setViewingRequests, payments, user } =
-    useData();
+  const { rooms } = useData();
   const navigate = useNavigate();
   const [modal, setModal] = useState(false);
   const [toast, setToast] = useState(false);
-  const [receipt, setReceipt] = useState(null);
   const room = rooms.find((r) => r.id === id);
   if (!room) return <NotFound />;
-  const existingViewing = viewingRequests.find(
-    (v) =>
-      v.roomId === room.id &&
-      v.status !== "cancelled" &&
-      (v.userId === (user?.id || "guest") ||
-        (!user && v.userId === "user-demo")),
-  );
-  const existingPayment = existingViewing?.paymentId
-    ? payments.find((p) => p.id === existingViewing.paymentId)
-    : null;
   return (
     <div className="container page detail-page">
       <button className="back-link" onClick={() => navigate(-1)}>
@@ -930,102 +805,31 @@ function RoomDetail() {
             Send a visit request and the host will get back to you to confirm a
             time.
           </p>
-          {existingViewing && (
-            <div className="viewing-status-box">
-              <div className="viewing-status-top">
-                <span className={`status-pill status-${existingViewing.status}`}>
-                  {viewingStatusLabel(existingViewing.status)}
-                </span>
-                <small>{formatDateTime(existingViewing.date)}</small>
-              </div>
-              {existingViewing.status === "confirmed" && (
-                <Link
-                  to={`/checkout/${existingViewing.id}`}
-                  className="button button-primary button-full"
-                >
-                  <CreditCard size={16} aria-hidden="true" /> Pay deposit (Demo)
-                </Link>
-              )}
-              {existingViewing.status === "deposited" && existingPayment && (
-                <button
-                  type="button"
-                  className="button button-outline button-full"
-                  onClick={() => setReceipt(existingPayment)}
-                >
-                  <Receipt size={16} aria-hidden="true" /> View demo receipt
-                </button>
-              )}
-              <Link
-                to="/connections?tab=viewings"
-                className="inline-link viewing-manage-link"
-              >
-                Track in Viewings & Payments <ArrowRight size={14} />
-              </Link>
-            </div>
-          )}
-          {!existingViewing && (
-            <button
-              className="button button-primary button-full"
-              onClick={() => setModal(true)}
-            >
-              Request a viewing <ArrowRight size={16} />
-            </button>
-          )}
-          {existingViewing?.status === "pending" && (
-            <button
-              type="button"
-              className="button button-outline button-full"
-              onClick={() => setModal(true)}
-            >
-              Request another time
-            </button>
-          )}
+          <button
+            className="button button-primary button-full"
+            onClick={() => setModal(true)}
+          >
+            Request a viewing <ArrowRight size={16} />
+          </button>
           <small>
             <ShieldCheck size={14} />
-            {existingViewing?.status === "confirmed"
-              ? "Viewing confirmed — deposit payment is simulated"
-              : "No commitment — just a first look"}
+            No commitment — just a first look
           </small>
         </aside>
       </div>
       {modal && (
         <ViewingModal
           room={room}
-          user={user}
           close={() => setModal(false)}
-          sent={(form) => {
-            const newReq = {
-              id: `view-${Date.now()}`,
-              roomId: room.id,
-              roomTitle: room.title,
-              roomArea: room.area,
-              roomAddress: room.address,
-              roomPrice: room.price,
-              roomImage: room.images?.[0] || areaImages[0],
-              userId: user?.id || "guest",
-              name: form.name.trim(),
-              contact: form.contact.trim(),
-              date: form.date,
-              note: form.note.trim(),
-              status: "pending",
-              createdAt: new Date().toISOString(),
-              paymentId: null,
-            };
-            setViewingRequests([newReq, ...viewingRequests]);
+          sent={() => {
             setModal(false);
             setToast(true);
-            setTimeout(() => setToast(false), 4000);
+            setTimeout(() => setToast(false), 3500);
           }}
         />
       )}
-      {receipt && (
-        <ReceiptModal
-          payment={receipt}
-          close={() => setReceipt(null)}
-        />
-      )}
       {toast && (
-        <Toast message="Viewing request received. Track it in Connections → Viewings & Payments." />
+        <Toast message="Viewing request received. The host will contact you to confirm." />
       )}
     </div>
   );
@@ -1081,10 +885,10 @@ function Field({ label, children, error, required, id }) {
     </div>
   );
 }
-function ViewingModal({ room, user, close, sent }) {
+function ViewingModal({ room, close, sent }) {
   const [form, setForm] = useState({
-    name: user?.name || "",
-    contact: user?.email || "",
+    name: "",
+    contact: "",
     date: "",
     note: "",
   });
@@ -1097,7 +901,7 @@ function ViewingModal({ room, user, close, sent }) {
     if (!form.date || new Date(form.date) < new Date())
       x.date = "Choose a future date and time.";
     setErr(x);
-    if (!Object.keys(x).length) sent(form);
+    if (!Object.keys(x).length) sent();
   }
   return (
     <Modal title="Request a viewing" close={close}>
@@ -2005,97 +1809,9 @@ function ConnectionModal({ profile, close, send }) {
   );
 }
 
-function ReceiptModal({ payment, close }) {
-  if (!payment) return null;
-  return (
-    <Modal title="Payment receipt (Demo)" close={close}>
-      <div className="receipt-card">
-        <div className="receipt-banner">
-          <CheckCircle2 size={20} aria-hidden="true" />
-          <div>
-            <strong>Simulated payment completed</strong>
-            <small>Demo only — no real money was charged.</small>
-          </div>
-        </div>
-        <div className="receipt-total">
-          <span>Amount paid</span>
-          <strong>{moneyExact(payment.amount)}</strong>
-        </div>
-        <dl className="receipt-grid">
-          <div>
-            <dt>Transaction code</dt>
-            <dd className="mono">{payment.txCode}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>
-              <span className="status-pill status-deposited">Paid (Demo)</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Room</dt>
-            <dd>{payment.roomTitle}</dd>
-          </div>
-          <div>
-            <dt>Area</dt>
-            <dd>{payment.roomArea}, Hanoi</dd>
-          </div>
-          <div>
-            <dt>Payment plan</dt>
-            <dd>{payment.planLabel}</dd>
-          </div>
-          <div>
-            <dt>Method</dt>
-            <dd>{methodLabel(payment.method)}</dd>
-          </div>
-          <div>
-            <dt>Payer</dt>
-            <dd>
-              {payment.payerName} · {payment.payerContact}
-            </dd>
-          </div>
-          <div>
-            <dt>Paid at</dt>
-            <dd>{formatDateTime(payment.paidAt)}</dd>
-          </div>
-        </dl>
-        <div className="receipt-actions">
-          <Link
-            to={`/rooms/${payment.roomId}`}
-            className="button button-outline"
-            onClick={close}
-          >
-            View room
-          </Link>
-          <button type="button" className="button button-primary" onClick={close}>
-            Done
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 function ConnectionsPage() {
-  const {
-    connections,
-    setConnections,
-    profiles,
-    viewingRequests,
-    setViewingRequests,
-    payments,
-    user,
-  } = useData();
-  const location = useLocation();
-  const [tab, setTab] = useState(() => {
-    const q = new URLSearchParams(location.search).get("tab");
-    return q === "viewings" || q === "sent" ? q : "received";
-  });
-  const [receipt, setReceipt] = useState(null);
-  useEffect(() => {
-    const q = new URLSearchParams(location.search).get("tab");
-    if (q === "viewings" || q === "sent" || q === "received") setTab(q);
-  }, [location.search]);
+  const { connections, setConnections, profiles, user } = useData();
+  const [tab, setTab] = useState("received");
   const me =
     profiles.find((p) => p.id === "profile-me") ||
     profiles.find((p) => p.ownerId === user?.id) ||
@@ -2103,36 +1819,18 @@ function ConnectionsPage() {
   const shown = connections.filter((c) =>
     tab === "received" ? c.toProfileId === me?.id : c.fromProfileId === me?.id,
   );
-  const myViewings = viewingRequests.filter(
-    (v) =>
-      !user ||
-      user.role === "admin" ||
-      v.userId === user.id ||
-      v.userId === "guest",
-  );
-  const activeViewingCount = myViewings.filter(
-    (v) => v.status === "pending" || v.status === "confirmed",
-  ).length;
   function respond(c, status) {
     setConnections(
       connections.map((x) => (x.id === c.id ? { ...x, status } : x)),
-    );
-  }
-  function updateViewing(id, status) {
-    setViewingRequests(
-      viewingRequests.map((v) => (v.id === id ? { ...v, status } : v)),
     );
   }
   return (
     <div className="container page">
       <div className="page-intro">
         <div>
-          <span className="eyebrow">YOUR PEOPLE & BOOKINGS, IN ONE PLACE</span>
+          <span className="eyebrow">YOUR PEOPLE, IN ONE PLACE</span>
           <h1>Connections.</h1>
-          <p>
-            Manage roommate requests, track room viewings, and complete
-            simulated deposits.
-          </p>
+          <p>Every great share-house starts with a hello.</p>
         </div>
       </div>
       <div className="tabs">
@@ -2155,580 +1853,73 @@ function ConnectionsPage() {
         >
           Requests sent
         </button>
-        <button
-          className={tab === "viewings" ? "active" : ""}
-          onClick={() => setTab("viewings")}
-        >
-          Viewings & Payments <span>{activeViewingCount}</span>
-        </button>
       </div>
-      {tab === "viewings" ? (
-        <div className="connection-list">
-          {myViewings.length ? (
-            myViewings.map((v) => {
-              const payment = v.paymentId
-                ? payments.find((p) => p.id === v.paymentId)
-                : null;
-              return (
-                <div className="connection-card viewing-card" key={v.id}>
-                  <img
-                    className="viewing-thumb"
-                    src={v.roomImage || areaImages[0]}
-                    alt={v.roomTitle}
-                  />
-                  <div className="connection-info">
-                    <h3>
-                      <Link to={`/rooms/${v.roomId}`}>{v.roomTitle}</Link>
-                      <span className={`status-pill status-${v.status}`}>
-                        {viewingStatusLabel(v.status)}
-                      </span>
-                    </h3>
-                    <p className="viewing-meta-line">
-                      <span>
-                        <CalendarCheck size={14} aria-hidden="true" />{" "}
-                        {formatDateTime(v.date)}
-                      </span>
-                      <span>
-                        <MapPin size={14} aria-hidden="true" /> {v.roomArea}
-                      </span>
-                      <span>
-                        <strong>{money(v.roomPrice)}</strong>/mo
-                      </span>
-                    </p>
-                    {v.note && <p className="viewing-note">“{v.note}”</p>}
-                    <small>
-                      Requested by {v.name} · {v.contact}
-                      {payment ? ` · Tx: ${payment.txCode}` : ""}
-                    </small>
-                  </div>
-                  <div className="connection-actions viewing-actions">
-                    {v.status === "pending" && (
-                      <>
-                        <button
-                          className="button button-outline"
-                          onClick={() => updateViewing(v.id, "cancelled")}
-                        >
-                          Cancel
-                        </button>
-                        <button
-                          className="button button-primary"
-                          onClick={() => updateViewing(v.id, "confirmed")}
-                        >
-                          Simulate host confirm
-                        </button>
-                      </>
-                    )}
-                    {v.status === "confirmed" && (
-                      <>
-                        <button
-                          className="button button-outline"
-                          onClick={() => updateViewing(v.id, "cancelled")}
-                        >
-                          Cancel
-                        </button>
-                        <Link
-                          className="button button-primary"
-                          to={`/checkout/${v.id}`}
-                        >
-                          <CreditCard size={15} aria-hidden="true" /> Pay
-                          deposit (Demo)
-                        </Link>
-                      </>
-                    )}
-                    {v.status === "deposited" && payment && (
-                      <button
-                        className="button button-outline"
-                        onClick={() => setReceipt(payment)}
-                      >
-                        <Receipt size={15} aria-hidden="true" /> View receipt
-                      </button>
-                    )}
-                    {v.status === "cancelled" && (
-                      <Link
-                        className="button button-outline"
-                        to={`/rooms/${v.roomId}`}
-                      >
-                        Request again
-                      </Link>
-                    )}
-                  </div>
+      <div className="connection-list">
+        {shown.length ? (
+          shown.map((c) => {
+            const other = profiles.find(
+              (p) =>
+                p.id ===
+                (c.fromProfileId === me?.id ? c.toProfileId : c.fromProfileId),
+            );
+            return (
+              <div className="connection-card" key={c.id}>
+                <img
+                  className="avatar avatar-large"
+                  src={other?.avatar}
+                  alt=""
+                />
+                <div className="connection-info">
+                  <h3>
+                    {other?.displayName || "TimTro member"}{" "}
+                    <span className={`status-pill status-${c.status}`}>
+                      {c.status}
+                    </span>
+                  </h3>
+                  <p>{c.message}</p>
+                  <small>
+                    <MapPin size={13} />
+                    {other?.area} · {new Date(c.createdAt).toLocaleDateString()}
+                  </small>
                 </div>
-              );
-            })
-          ) : (
-            <Empty
-              title="No room viewing requests yet"
-              body="Open any room listing and send a viewing request to get started."
-              action={() => (window.location.hash = "#/rooms")}
-              button="Browse rooms"
-            />
-          )}
-          {payments.length > 0 && (
-            <section className="payment-history">
-              <div className="payment-history-head">
-                <span className="eyebrow">DEMO TRANSACTION LOG</span>
-                <h2>Payment history</h2>
-              </div>
-              <div className="payment-history-list">
-                {payments.map((p) => (
-                  <button
-                    type="button"
-                    key={p.id}
-                    className="payment-history-item"
-                    onClick={() => setReceipt(p)}
-                  >
-                    <div>
-                      <strong>{p.roomTitle}</strong>
-                      <small>
-                        <span className="mono">{p.txCode}</span> ·{" "}
-                        {p.planLabel} · {methodLabel(p.method)} ·{" "}
-                        {formatDateTime(p.paidAt)}
-                      </small>
-                    </div>
-                    <div className="payment-history-right">
-                      <strong>{moneyExact(p.amount)}</strong>
-                      <span className="status-pill status-deposited">
-                        Paid (Demo)
-                      </span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      ) : (
-        <div className="connection-list">
-          {shown.length ? (
-            shown.map((c) => {
-              const other = profiles.find(
-                (p) =>
-                  p.id ===
-                  (c.fromProfileId === me?.id
-                    ? c.toProfileId
-                    : c.fromProfileId),
-              );
-              return (
-                <div className="connection-card" key={c.id}>
-                  <img
-                    className="avatar avatar-large"
-                    src={other?.avatar}
-                    alt=""
-                  />
-                  <div className="connection-info">
-                    <h3>
-                      {other?.displayName || "TimTro member"}{" "}
-                      <span className={`status-pill status-${c.status}`}>
-                        {c.status}
-                      </span>
-                    </h3>
-                    <p>{c.message}</p>
-                    <small>
-                      <MapPin size={13} />
-                      {other?.area} ·{" "}
-                      {new Date(c.createdAt).toLocaleDateString()}
-                    </small>
-                  </div>
-                  {tab === "received" && c.status === "pending" ? (
-                    <div className="connection-actions">
-                      <button
-                        className="button button-outline"
-                        onClick={() => respond(c, "rejected")}
-                      >
-                        Pass
-                      </button>
-                      <button
-                        className="button button-primary"
-                        onClick={() => respond(c, "accepted")}
-                      >
-                        <Check size={15} /> Accept
-                      </button>
-                    </div>
-                  ) : c.status === "pending" ? (
+                {tab === "received" && c.status === "pending" ? (
+                  <div className="connection-actions">
                     <button
                       className="button button-outline"
-                      onClick={() =>
-                        respond(
-                          c,
-                          Math.random() > 0.5 ? "accepted" : "rejected",
-                        )
-                      }
+                      onClick={() => respond(c, "rejected")}
                     >
-                      Simulate response
+                      Pass
                     </button>
-                  ) : c.status === "accepted" ? (
-                    <Link
+                    <button
                       className="button button-primary"
-                      to={`/chat/${c.id}`}
+                      onClick={() => respond(c, "accepted")}
                     >
-                      <MessageCircle size={16} /> Message
-                    </Link>
-                  ) : null}
-                </div>
-              );
-            })
-          ) : (
-            <Empty
-              title="No connection requests yet"
-              body="When someone reaches out, you'll find them here."
-            />
-          )}
-        </div>
-      )}
-      {receipt && (
-        <ReceiptModal payment={receipt} close={() => setReceipt(null)} />
-      )}
-    </div>
-  );
-}
-
-function CheckoutPage() {
-  const { viewingId } = useParams();
-  const {
-    viewingRequests,
-    setViewingRequests,
-    payments,
-    setPayments,
-    rooms,
-  } = useData();
-  const nav = useNavigate();
-  const viewing = viewingRequests.find((v) => v.id === viewingId);
-  const room = viewing ? rooms.find((r) => r.id === viewing.roomId) : null;
-  const price = viewing?.roomPrice || room?.price || 0;
-  const plans = getPaymentPlans(price);
-  const [planId, setPlanId] = useState("half-month");
-  const [method, setMethod] = useState("vietqr");
-  const [processing, setProcessing] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [previewRef] = useState(() => makeTxCode());
-
-  if (!viewing) {
-    return (
-      <div className="container page">
-        <Empty
-          title="Viewing request not found"
-          body="Select a confirmed viewing request to proceed with a simulated deposit."
-          action={() => nav("/connections?tab=viewings")}
-          button="Go to Viewings"
-        />
-      </div>
-    );
-  }
-
-  const existingPayment = viewing.paymentId
-    ? payments.find((p) => p.id === viewing.paymentId)
-    : null;
-  const selectedPlan = plans.find((p) => p.id === planId) || plans[0];
-
-  function copyRef() {
-    navigator.clipboard?.writeText(previewRef).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  }
-
-  function handlePay() {
-    if (processing) return;
-    setProcessing(true);
-    setTimeout(() => {
-      const payment = {
-        id: `pay-${Date.now()}`,
-        txCode: previewRef,
-        viewingRequestId: viewing.id,
-        roomId: viewing.roomId,
-        roomTitle: viewing.roomTitle,
-        roomArea: viewing.roomArea,
-        roomPrice: price,
-        planId: selectedPlan.id,
-        planLabel: selectedPlan.label,
-        amount: selectedPlan.amount,
-        method,
-        payerName: viewing.name,
-        payerContact: viewing.contact,
-        status: "paid",
-        paidAt: new Date().toISOString(),
-      };
-      setPayments([payment, ...payments]);
-      setViewingRequests(
-        viewingRequests.map((v) =>
-          v.id === viewing.id
-            ? { ...v, status: "deposited", paymentId: payment.id }
-            : v,
-        ),
-      );
-      setProcessing(false);
-    }, 650);
-  }
-
-  if (viewing.status === "deposited" && existingPayment) {
-    return (
-      <div className="container page checkout-page">
-        <Link className="back-link" to="/connections?tab=viewings">
-          <ArrowLeft size={16} /> Back to Viewings & Payments
-        </Link>
-        <div className="checkout-success">
-          <div className="checkout-success-icon">
-            <CheckCircle2 size={32} aria-hidden="true" />
-          </div>
-          <span className="eyebrow">SIMULATED PAYMENT CONFIRMED</span>
-          <h1>
-            Deposit reserved <em>(Demo).</em>
-          </h1>
-          <p>
-            This was a simulated transaction for testing purposes. No real money
-            was charged.
-          </p>
-          <div className="receipt-card checkout-receipt-box">
-            <div className="receipt-total">
-              <span>Amount paid</span>
-              <strong>{moneyExact(existingPayment.amount)}</strong>
-            </div>
-            <dl className="receipt-grid">
-              <div>
-                <dt>Transaction code</dt>
-                <dd className="mono">{existingPayment.txCode}</dd>
-              </div>
-              <div>
-                <dt>Payment plan</dt>
-                <dd>{existingPayment.planLabel}</dd>
-              </div>
-              <div>
-                <dt>Room</dt>
-                <dd>{existingPayment.roomTitle}</dd>
-              </div>
-              <div>
-                <dt>Method</dt>
-                <dd>{methodLabel(existingPayment.method)}</dd>
-              </div>
-              <div>
-                <dt>Payer</dt>
-                <dd>
-                  {existingPayment.payerName} · {existingPayment.payerContact}
-                </dd>
-              </div>
-              <div>
-                <dt>Paid at</dt>
-                <dd>{formatDateTime(existingPayment.paidAt)}</dd>
-              </div>
-            </dl>
-          </div>
-          <div className="checkout-success-actions">
-            <Link
-              className="button button-outline"
-              to={`/rooms/${viewing.roomId}`}
-            >
-              Back to room
-            </Link>
-            <Link
-              className="button button-primary"
-              to="/connections?tab=viewings"
-            >
-              View my bookings <ArrowRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="container page checkout-page">
-      <Link className="back-link" to="/connections?tab=viewings">
-        <ArrowLeft size={16} /> Back to Viewings & Payments
-      </Link>
-      <div className="form-page-head">
-        <span className="eyebrow">SIMULATED CHECKOUT · DEMO ONLY</span>
-        <h1>
-          Reserve your <em>room.</em>
-        </h1>
-        <p>
-          Complete a simulated deposit after your viewing confirmation. No real
-          payment will be processed.
-        </p>
-      </div>
-      <div className="demo-payment-banner" role="note">
-        <ShieldCheck size={18} aria-hidden="true" />
-        <span>
-          <strong>Demo mode:</strong> This screen simulates the deposit payment
-          flow. Do not transfer real money.
-        </span>
-      </div>
-      <div className="checkout-grid">
-        <div className="checkout-main">
-          <section className="checkout-section">
-            <h2>1. Choose deposit option</h2>
-            <div className="plan-grid">
-              {plans.map((p) => (
-                <button
-                  type="button"
-                  key={p.id}
-                  className={`plan-card ${planId === p.id ? "selected" : ""}`}
-                  onClick={() => setPlanId(p.id)}
-                >
-                  <div className="plan-card-top">
-                    <strong>{p.label}</strong>
-                    <span className="plan-amount">{moneyExact(p.amount)}</span>
+                      <Check size={15} /> Accept
+                    </button>
                   </div>
-                  <small>{p.desc}</small>
-                </button>
-              ))}
-            </div>
-          </section>
-          <section className="checkout-section">
-            <h2>2. Select simulated method</h2>
-            <div className="method-grid">
-              {PAYMENT_METHODS.map((m) => {
-                const Icon = m.icon;
-                return (
+                ) : c.status === "pending" ? (
                   <button
-                    type="button"
-                    key={m.id}
-                    className={`method-card ${method === m.id ? "selected" : ""}`}
-                    onClick={() => setMethod(m.id)}
+                    className="button button-outline"
+                    onClick={() =>
+                      respond(c, Math.random() > 0.5 ? "accepted" : "rejected")
+                    }
                   >
-                    <span className="method-icon">
-                      <Icon size={19} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <strong>{m.label}</strong>
-                      <small>{m.desc}</small>
-                    </div>
+                    Simulate response
                   </button>
-                );
-              })}
-            </div>
-            <div className="method-preview">
-              {method === "vietqr" && (
-                <div className="qr-preview">
-                  <div className="qr-mock-box" aria-label="Simulated QR code">
-                    <QrCode size={84} strokeWidth={1.6} aria-hidden="true" />
-                    <span>DEMO QR</span>
-                  </div>
-                  <div className="qr-details">
-                    <span className="eyebrow">SIMULATED BANK TRANSFER</span>
-                    <p>
-                      Bank: <strong>DemoBank Vietnam</strong>
-                    </p>
-                    <p>
-                      Account: <strong className="mono">0000 1234 5678</strong>
-                    </p>
-                    <p>
-                      Amount: <strong>{moneyExact(selectedPlan.amount)}</strong>
-                    </p>
-                    <div className="ref-copy-row">
-                      <span>
-                        Reference: <strong className="mono">{previewRef}</strong>
-                      </span>
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={copyRef}
-                      >
-                        <Copy size={14} aria-hidden="true" />{" "}
-                        {copied ? "Copied" : "Copy"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-              {method === "momo" && (
-                <div className="wallet-preview">
-                  <span className="wallet-badge">MoMo Demo</span>
-                  <div>
-                    <strong>Simulated MoMo confirmation</strong>
-                    <p>
-                      Click <em>Confirm simulated payment</em> below to emulate
-                      approving {moneyExact(selectedPlan.amount)} inside the
-                      MoMo app.
-                    </p>
-                  </div>
-                </div>
-              )}
-              {method === "bank-transfer" && (
-                <div className="bank-preview">
-                  <dl className="receipt-grid">
-                    <div>
-                      <dt>Recipient</dt>
-                      <dd>TIMTRO DEMO ESCROW</dd>
-                    </div>
-                    <div>
-                      <dt>Bank</dt>
-                      <dd>DemoBank (Simulated)</dd>
-                    </div>
-                    <div>
-                      <dt>Account number</dt>
-                      <dd className="mono">9999 8888 7777</dd>
-                    </div>
-                    <div>
-                      <dt>Transfer note</dt>
-                      <dd className="mono">{previewRef}</dd>
-                    </div>
-                  </dl>
-                </div>
-              )}
-            </div>
-          </section>
-        </div>
-        <aside className="booking-card checkout-summary">
-          <span className="eyebrow">BOOKING SUMMARY</span>
-          <div className="summary-room">
-            <img
-              src={viewing.roomImage || room?.images?.[0] || areaImages[0]}
-              alt={viewing.roomTitle}
-            />
-            <div>
-              <h3>{viewing.roomTitle}</h3>
-              <small>
-                <MapPin size={13} aria-hidden="true" /> {viewing.roomArea},
-                Hanoi
-              </small>
-            </div>
-          </div>
-          <div className="summary-meta">
-            <div>
-              <span>Viewing time</span>
-              <strong>{formatDateTime(viewing.date)}</strong>
-            </div>
-            <div>
-              <span>Guest</span>
-              <strong>{viewing.name}</strong>
-            </div>
-            <div>
-              <span>Contact</span>
-              <strong>{viewing.contact}</strong>
-            </div>
-          </div>
-          <div className="summary-lines">
-            <div>
-              <span>{selectedPlan.label}</span>
-              <strong>{moneyExact(selectedPlan.amount)}</strong>
-            </div>
-            <div>
-              <span>Platform demo fee</span>
-              <strong>0 VND</strong>
-            </div>
-            <div className="summary-total">
-              <span>Total due (Demo)</span>
-              <strong>{moneyExact(selectedPlan.amount)}</strong>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="button button-primary button-full"
-            onClick={handlePay}
-            disabled={processing}
-          >
-            {processing ? (
-              "Processing demo payment…"
-            ) : (
-              <>
-                <Check size={16} aria-hidden="true" /> Confirm simulated payment
-              </>
-            )}
-          </button>
-          <small>
-            <ShieldCheck size={14} /> Instant simulated receipt · No real charge
-          </small>
-        </aside>
+                ) : c.status === "accepted" ? (
+                  <Link className="button button-primary" to={`/chat/${c.id}`}>
+                    <MessageCircle size={16} /> Message
+                  </Link>
+                ) : null}
+              </div>
+            );
+          })
+        ) : (
+          <Empty
+            title="No connection requests yet"
+            body="When someone reaches out, you'll find them here."
+          />
+        )}
       </div>
     </div>
   );
@@ -2964,8 +2155,7 @@ function Login() {
 }
 
 function AdminPage() {
-  const { rooms, setRooms, viewingRequests, setViewingRequests, user } =
-    useData();
+  const { rooms, setRooms, user } = useData();
   const nav = useNavigate();
   const [tab, setTab] = useState("pending");
   useEffect(() => {
@@ -2981,11 +2171,6 @@ function AdminPage() {
   function update(id, patch) {
     setRooms(rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
-  function updateViewing(id, status) {
-    setViewingRequests(
-      viewingRequests.map((v) => (v.id === id ? { ...v, status } : v)),
-    );
-  }
   if (user?.role !== "admin") return null;
   return (
     <div className="container page">
@@ -2995,13 +2180,10 @@ function AdminPage() {
           <h1>
             Admin <em>studio.</em>
           </h1>
-          <p>
-            Review new spaces, confirm viewing requests, and keep the room board
-            up to date.
-          </p>
+          <p>Review new spaces and keep the room board up to date.</p>
         </div>
       </div>
-      <div className="admin-stats admin-stats-4">
+      <div className="admin-stats">
         <div>
           <span>Pending review</span>
           <strong>{rooms.filter((r) => r.status === "pending").length}</strong>
@@ -3015,12 +2197,6 @@ function AdminPage() {
         <div>
           <span>Hidden listings</span>
           <strong>{rooms.filter((r) => r.hidden).length}</strong>
-        </div>
-        <div>
-          <span>Pending viewings</span>
-          <strong>
-            {viewingRequests.filter((v) => v.status === "pending").length}
-          </strong>
         </div>
       </div>
       <div className="tabs admin-tabs">
@@ -3049,130 +2225,73 @@ function AdminPage() {
             </span>
           </button>
         ))}
-        <button
-          className={tab === "viewings" ? "active" : ""}
-          onClick={() => setTab("viewings")}
-        >
-          Viewing requests
-          <span>
-            {viewingRequests.filter((v) => v.status === "pending").length}
-          </span>
-        </button>
       </div>
-      {tab === "viewings" ? (
-        <div className="admin-list">
-          {viewingRequests.length ? (
-            viewingRequests.map((v) => (
-              <div className="admin-card" key={v.id}>
-                <img src={v.roomImage || areaImages[0]} alt={v.roomTitle} loading="lazy" />
-                <div className="admin-card-info">
-                  <span className="eyebrow">
-                    {v.roomArea} · {formatDateTime(v.date)}
-                  </span>
-                  <h3>{v.roomTitle}</h3>
-                  <p>
-                    {v.name} · {v.contact}
-                    {v.note ? ` — “${v.note}”` : ""}
-                  </p>
-                  <span className={`status-pill status-${v.status}`}>
-                    {viewingStatusLabel(v.status)}
-                  </span>
-                </div>
-                <div className="admin-card-actions">
-                  {v.status === "pending" && (
-                    <>
-                      <button
-                        className="button button-outline"
-                        onClick={() => updateViewing(v.id, "cancelled")}
-                      >
-                        Decline
-                      </button>
-                      <button
-                        className="button button-primary"
-                        onClick={() => updateViewing(v.id, "confirmed")}
-                      >
-                        <Check size={15} /> Confirm viewing
-                      </button>
-                    </>
-                  )}
-                </div>
+      <div className="admin-list">
+        {filtered.length ? (
+          filtered.map((r) => (
+            <div className="admin-card" key={r.id}>
+              <img src={r.images?.[0]} alt={r.title} loading="lazy" />
+              <div className="admin-card-info">
+                <span className="eyebrow">
+                  {r.area} · {money(r.price)}/mo
+                </span>
+                <h3>{r.title}</h3>
+                <p>{r.address}</p>
+                <span className={`status-pill status-${r.status}`}>
+                  {r.hidden ? "hidden" : r.status}
+                </span>
               </div>
-            ))
-          ) : (
-            <Empty
-              title="No viewing requests yet"
-              body="Requests submitted by tenants will show up here for confirmation."
-            />
-          )}
-        </div>
-      ) : (
-        <div className="admin-list">
-          {filtered.length ? (
-            filtered.map((r) => (
-              <div className="admin-card" key={r.id}>
-                <img src={r.images?.[0]} alt={r.title} loading="lazy" />
-                <div className="admin-card-info">
-                  <span className="eyebrow">
-                    {r.area} · {money(r.price)}/mo
-                  </span>
-                  <h3>{r.title}</h3>
-                  <p>{r.address}</p>
-                  <span className={`status-pill status-${r.status}`}>
-                    {r.hidden ? "hidden" : r.status}
-                  </span>
-                </div>
-                <div className="admin-card-actions">
-                  {r.status === "pending" && (
-                    <>
-                      <button
-                        className="button button-outline"
-                        onClick={() => update(r.id, { status: "rejected" })}
-                      >
-                        Decline
-                      </button>
-                      <button
-                        className="button button-primary"
-                        onClick={() => update(r.id, { status: "published" })}
-                      >
-                        <Check size={15} /> Approve
-                      </button>
-                    </>
-                  )}
-                  {r.status === "published" && !r.hidden && (
+              <div className="admin-card-actions">
+                {r.status === "pending" && (
+                  <>
                     <button
                       className="button button-outline"
-                      onClick={() => update(r.id, { hidden: true })}
+                      onClick={() => update(r.id, { status: "rejected" })}
                     >
-                      Hide listing
+                      Decline
                     </button>
-                  )}
-                  {r.hidden && (
                     <button
                       className="button button-primary"
-                      onClick={() => update(r.id, { hidden: false })}
+                      onClick={() => update(r.id, { status: "published" })}
                     >
-                      Restore listing
+                      <Check size={15} /> Approve
                     </button>
-                  )}
-                  {r.status === "rejected" && (
-                    <button
-                      className="button button-outline"
-                      onClick={() => update(r.id, { status: "pending" })}
-                    >
-                      Reopen review
-                    </button>
-                  )}
-                </div>
+                  </>
+                )}
+                {r.status === "published" && !r.hidden && (
+                  <button
+                    className="button button-outline"
+                    onClick={() => update(r.id, { hidden: true })}
+                  >
+                    Hide listing
+                  </button>
+                )}
+                {r.hidden && (
+                  <button
+                    className="button button-primary"
+                    onClick={() => update(r.id, { hidden: false })}
+                  >
+                    Restore listing
+                  </button>
+                )}
+                {r.status === "rejected" && (
+                  <button
+                    className="button button-outline"
+                    onClick={() => update(r.id, { status: "pending" })}
+                  >
+                    Reopen review
+                  </button>
+                )}
               </div>
-            ))
-          ) : (
-            <Empty
-              title="Nothing to review here"
-              body="New room listings will show up in this tab."
-            />
-          )}
-        </div>
-      )}
+            </div>
+          ))
+        ) : (
+          <Empty
+            title="Nothing to review here"
+            body="New room listings will show up in this tab."
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -3201,7 +2320,6 @@ function App() {
           <Route path="/roommates/new" element={<NewProfile />} />
           <Route path="/roommates/:id" element={<ProfileDetail />} />
           <Route path="/connections" element={<ConnectionsPage />} />
-          <Route path="/checkout/:viewingId" element={<CheckoutPage />} />
           <Route path="/chat/:id" element={<ChatPage />} />
           <Route path="/login" element={<Login />} />
           <Route path="/admin" element={<AdminPage />} />
