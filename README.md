@@ -107,8 +107,8 @@ Nếu cần tái tạo lại toàn bộ cấu trúc dự án từ một thư m�
 
 ```bash
 # 1. Khởi tạo template React với Vite
-npm create vite@latest TroNet -- --template react
-cd TroNet
+npm create vite@latest TimTro -- --template react
+cd TimTro
 
 # 2. Cài đặt các dependencies cần thiết
 npm install react-router-dom lucide-react clsx tailwind-merge
