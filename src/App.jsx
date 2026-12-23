@@ -15,16 +15,22 @@ import {
   useParams,
 } from "react-router-dom";
 import {
+  AlertCircle,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
   Bath,
   BedDouble,
+  Building2,
+  CalendarClock,
   Check,
+  CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Copy,
+  CreditCard,
   Heart,
   Home as HomeIcon,
   KeyRound,
@@ -32,6 +38,9 @@ import {
   Menu,
   MessageCircle,
   Plus,
+  QrCode,
+  RefreshCw,
+  RotateCcw,
   Search,
   Send,
   ShieldCheck,
@@ -39,10 +48,12 @@ import {
   Sparkles,
   UserRound,
   UsersRound,
+  Wallet,
   Wifi,
   X,
 } from "lucide-react";
 import { initialRooms } from "./data/mockRooms.js";
+import { initialListingPayments } from "./data/mockListingPayments.js";
 import { initialProfiles } from "./data/mockProfiles.js";
 import { initialConnections, initialMessages } from "./data/mockConnections.js";
 import { calculateCompatibility } from "./utils/compatibility.js";
@@ -81,8 +92,95 @@ const areaImages = [
   "https://images.unsplash.com/photo-1493809842364-78817add4b3?auto=format&fit=crop&w=1200&q=85",
 ];
 
+const LISTING_FEE = 50000;
+const LISTING_DURATION_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const moneyExact = (n) => `${Number(n || 0).toLocaleString("en-US")} VND`;
+const formatDate = (val) => {
+  if (!val) return "—";
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return val;
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+const formatDateTime = (val) => {
+  if (!val) return "—";
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return val;
+  return d.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+const isRoomExpired = (room) =>
+  Boolean(room?.expiresAt && new Date(room.expiresAt).getTime() <= Date.now());
+const isRoomPublic = (room) =>
+  room?.status === "published" && !room?.hidden && !isRoomExpired(room);
+const daysRemaining = (expiresAt) => {
+  if (!expiresAt) return null;
+  const diff = new Date(expiresAt).getTime() - Date.now();
+  return Math.max(0, Math.ceil(diff / DAY_MS));
+};
+const computeRenewedExpiry = (room) => {
+  const base =
+    room?.expiresAt && new Date(room.expiresAt).getTime() > Date.now()
+      ? new Date(room.expiresAt).getTime()
+      : Date.now();
+  return new Date(base + LISTING_DURATION_DAYS * DAY_MS).toISOString();
+};
+const makeCode = (prefix) => {
+  const stamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${stamp}-${rand}`;
+};
+const PAYMENT_METHODS = [
+  {
+    id: "vietqr",
+    label: "VietQR (Demo)",
+    desc: "Simulated instant QR bank transfer",
+    icon: QrCode,
+  },
+  {
+    id: "momo",
+    label: "MoMo Wallet (Demo)",
+    desc: "Simulated e-wallet confirmation",
+    icon: Wallet,
+  },
+  {
+    id: "bank-transfer",
+    label: "Bank Transfer (Demo)",
+    desc: "Simulated domestic bank transfer",
+    icon: Building2,
+  },
+];
+const methodLabel = (id) =>
+  PAYMENT_METHODS.find((m) => m.id === id)?.label || id || "Demo";
+const listingStatusBadge = (room) => {
+  if (room?.status === "pending") return { key: "pending", label: "Pending" };
+  if (room?.status === "rejected")
+    return { key: "rejected", label: "Rejected" };
+  if (room?.hidden) return { key: "hidden", label: "Hidden" };
+  if (isRoomExpired(room)) return { key: "expired", label: "Expired" };
+  return { key: "published", label: "Approved" };
+};
+const REJECT_REASONS = [
+  "Incomplete address or contact info",
+  "Unclear or missing room photos",
+  "Duplicate listing",
+  "Violates community guidelines",
+];
+
 function DataProvider({ children }) {
   const [rooms, setRooms] = useState(() => read("rooms", initialRooms));
+  const [listingPayments, setListingPayments] = useState(() =>
+    read("listingPayments", initialListingPayments),
+  );
   const [profiles, setProfiles] = useState(() =>
     read("profiles", initialProfiles),
   );
@@ -96,6 +194,14 @@ function DataProvider({ children }) {
   useEffect(
     () => localStorage.setItem("timtro:rooms", JSON.stringify(rooms)),
     [rooms],
+  );
+  useEffect(
+    () =>
+      localStorage.setItem(
+        "timtro:listingPayments",
+        JSON.stringify(listingPayments),
+      ),
+    [listingPayments],
   );
   useEffect(
     () => localStorage.setItem("timtro:profiles", JSON.stringify(profiles)),
@@ -117,6 +223,8 @@ function DataProvider({ children }) {
   const value = {
     rooms,
     setRooms,
+    listingPayments,
+    setListingPayments,
     profiles,
     setProfiles,
     connections,
@@ -165,10 +273,13 @@ function Header() {
         <nav className={`nav ${open ? "nav-open" : ""}`}>
           <NavLink to="/rooms">Find a room</NavLink>
           <NavLink to="/roommates">Find a roommate</NavLink>
-          {user && (
+          {user?.role === "user" && (
             <NavLink to="/connections" className="nav-connection">
               Connections
             </NavLink>
+          )}
+          {user?.role === "landlord" && (
+            <NavLink to="/landlord">My Listings</NavLink>
           )}
           {user?.role === "admin" && <NavLink to="/admin">Admin</NavLink>}
           {user ? (
@@ -179,14 +290,20 @@ function Header() {
                   user.avatar ||
                   (user.role === "admin"
                     ? "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80"
-                    : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80")
+                    : user.role === "landlord"
+                      ? "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80"
+                      : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80")
                 }
                 alt={user.name}
               />
               <div className="user-nav-details">
                 <span className="user-nav-name">{user.name}</span>
                 <span className={`role-pill role-pill-${user.role || "user"}`}>
-                  {user.role === "admin" ? "Admin" : "User"}
+                  {user.role === "admin"
+                    ? "Admin"
+                    : user.role === "landlord"
+                      ? "Landlord"
+                      : "User"}
                 </span>
               </div>
               <button
@@ -209,8 +326,14 @@ function Header() {
   );
 }
 function Footer() {
-  const { setRooms, setProfiles, setConnections, setMessages, setUser } =
-    useData();
+  const {
+    setRooms,
+    setListingPayments,
+    setProfiles,
+    setConnections,
+    setMessages,
+    setUser,
+  } = useData();
   return (
     <footer className="footer">
       <div className="container footer-top">
@@ -233,10 +356,16 @@ function Footer() {
           className="text-button"
           onClick={() => {
             if (confirm("Reset all demo data on this device?")) {
-              ["rooms", "profiles", "connections", "messages", "user"].forEach(
-                (k) => localStorage.removeItem(`timtro:${k}`),
-              );
+              [
+                "rooms",
+                "listingPayments",
+                "profiles",
+                "connections",
+                "messages",
+                "user",
+              ].forEach((k) => localStorage.removeItem(`timtro:${k}`));
               setRooms(initialRooms);
+              setListingPayments(initialListingPayments);
               setProfiles(initialProfiles);
               setConnections(initialConnections);
               setMessages(initialMessages);
@@ -390,9 +519,7 @@ function SectionHeading({ kicker, title, action, to }) {
 }
 function Home() {
   const { rooms, profiles } = useData();
-  const roomResults = rooms
-    .filter((r) => r.status === "published" && !r.hidden)
-    .slice(0, 3);
+  const roomResults = rooms.filter((r) => isRoomPublic(r)).slice(0, 3);
   const people = profiles.filter((p) => p.id !== "profile-me").slice(0, 3);
   return (
     <>
@@ -585,7 +712,7 @@ function RoomsPage() {
   const items = useMemo(
     () =>
       rooms
-        .filter((r) => r.status === "published" && !r.hidden)
+        .filter((r) => isRoomPublic(r))
         .filter((r) =>
           `${r.title} ${r.area} ${r.address} ${r.description}`
             .toLowerCase()
@@ -625,7 +752,9 @@ function RoomsPage() {
         <button
           className="button button-primary"
           onClick={() =>
-            user ? navigate("/rooms/new") : navigate("/login?next=/rooms/new")
+            user?.role === "landlord"
+              ? navigate("/rooms/new")
+              : navigate("/login?next=/rooms/new")
           }
         >
           <Plus size={17} /> List a room
@@ -722,17 +851,46 @@ function Empty({ title, body, action, button = "Clear filters" }) {
 
 function RoomDetail() {
   const { id } = useParams();
-  const { rooms } = useData();
+  const { rooms, user } = useData();
   const navigate = useNavigate();
   const [modal, setModal] = useState(false);
   const [toast, setToast] = useState(false);
   const room = rooms.find((r) => r.id === id);
   if (!room) return <NotFound />;
+  const canPreview =
+    user?.role === "admin" ||
+    (user?.role === "landlord" && room.ownerId === user.id);
+  const isPublic = isRoomPublic(room);
+  if (!isPublic && !canPreview) {
+    return (
+      <div className="container page">
+        <Empty
+          title="This listing is currently unavailable"
+          body="This room may be pending review, expired, or removed by the host."
+          action={() => navigate("/rooms")}
+          button="Browse available rooms"
+        />
+      </div>
+    );
+  }
+  const badge = listingStatusBadge(room);
   return (
     <div className="container page detail-page">
       <button className="back-link" onClick={() => navigate(-1)}>
         <ArrowLeft size={16} /> Back to rooms
       </button>
+      {!isPublic && (
+        <div className="preview-status-banner" role="note">
+          <AlertCircle size={17} aria-hidden="true" />
+          <span>
+            <strong>Preview mode:</strong> This listing is currently{" "}
+            <span className={`status-pill status-${badge.key}`}>
+              {badge.label}
+            </span>{" "}
+            and hidden from public search.
+          </span>
+        </div>
+      )}
       <div className="detail-heading">
         <div>
           <span className="eyebrow">A PLACE TO MAKE YOUR OWN</span>
@@ -1126,10 +1284,128 @@ function RoommatesPage() {
   );
 }
 
+function SimulatedPaymentPanel({
+  amount = LISTING_FEE,
+  method,
+  setMethod,
+  reference,
+}) {
+  const [copied, setCopied] = useState(false);
+  function copyRef() {
+    navigator.clipboard?.writeText(reference).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+  return (
+    <div className="payment-panel">
+      <div className="demo-payment-banner" role="note">
+        <ShieldCheck size={18} aria-hidden="true" />
+        <span>
+          <strong>Simulated payment (Demo):</strong> No real money will be
+          charged. Do not transfer real funds.
+        </span>
+      </div>
+      <div className="method-grid">
+        {PAYMENT_METHODS.map((m) => {
+          const Icon = m.icon;
+          return (
+            <button
+              type="button"
+              key={m.id}
+              className={`method-card ${method === m.id ? "selected" : ""}`}
+              onClick={() => setMethod(m.id)}
+            >
+              <span className="method-icon">
+                <Icon size={19} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>{m.label}</strong>
+                <small>{m.desc}</small>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      <div className="method-preview">
+        {method === "vietqr" && (
+          <div className="qr-preview">
+            <div className="qr-mock-box" aria-label="Simulated QR code">
+              <QrCode size={76} strokeWidth={1.6} aria-hidden="true" />
+              <span>DEMO QR</span>
+            </div>
+            <div className="qr-details">
+              <span className="eyebrow">SIMULATED VIETQR TRANSFER</span>
+              <p>
+                Bank: <strong>DemoBank Vietnam</strong>
+              </p>
+              <p>
+                Account: <strong className="mono">0000 1234 5678</strong>
+              </p>
+              <p>
+                Amount: <strong>{moneyExact(amount)}</strong>
+              </p>
+              <div className="ref-copy-row">
+                <span>
+                  Transfer note: <strong className="mono">{reference}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={copyRef}
+                >
+                  <Copy size={14} aria-hidden="true" />{" "}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+        {method === "momo" && (
+          <div className="wallet-preview">
+            <span className="wallet-badge">MoMo Demo</span>
+            <div>
+              <strong>Simulated MoMo confirmation</strong>
+              <p>
+                Click the confirm button below to simulate approving{" "}
+                <strong>{moneyExact(amount)}</strong> in MoMo Wallet (ref{" "}
+                <span className="mono">{reference}</span>).
+              </p>
+            </div>
+          </div>
+        )}
+        {method === "bank-transfer" && (
+          <dl className="receipt-grid">
+            <div>
+              <dt>Recipient</dt>
+              <dd>TIMTRO LISTING DEMO</dd>
+            </div>
+            <div>
+              <dt>Bank</dt>
+              <dd>DemoBank (Simulated)</dd>
+            </div>
+            <div>
+              <dt>Account number</dt>
+              <dd className="mono">9999 8888 7777</dd>
+            </div>
+            <div>
+              <dt>Transfer note</dt>
+              <dd className="mono">{reference}</dd>
+            </div>
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function NewRoom() {
-  const { rooms, setRooms } = useData();
+  const { rooms, setRooms, listingPayments, setListingPayments, user } =
+    useData();
   const nav = useNavigate();
-  const [toast, setToast] = useState(false);
+  const [step, setStep] = useState(1);
+  const [method, setMethod] = useState("vietqr");
+  const [processing, setProcessing] = useState(false);
+  const [txCode] = useState(() => makeCode("TT-LIST"));
   const [form, setForm] = useState({
     title: "",
     area: "Cau Giay",
@@ -1142,7 +1418,24 @@ function NewRoom() {
     phone: "",
   });
   const [errors, setErrors] = useState({});
-  function submit(e) {
+
+  if (user?.role !== "landlord") {
+    return (
+      <div className="container page form-page">
+        <button className="back-link" onClick={() => nav("/rooms")}>
+          <ArrowLeft size={16} /> Back to rooms
+        </button>
+        <Empty
+          title="Landlord account required"
+          body="Sign in with a Landlord account to post room listings, pay the 50,000 VND / 30 days listing fee (demo), and track approvals."
+          action={() => nav("/login?next=/rooms/new")}
+          button="Sign in as Landlord"
+        />
+      </div>
+    );
+  }
+
+  function validateStep1(e) {
     e.preventDefault();
     const er = {};
     ["title", "address", "price", "size", "description", "phone"].forEach(
@@ -1156,131 +1449,718 @@ function NewRoom() {
       er.phone = "Enter a valid 10-digit Vietnamese phone number.";
     setErrors(er);
     if (Object.keys(er).length) return;
-    const room = {
-      id: `room-${Date.now()}`,
-      title: form.title,
-      area: form.area,
-      address: form.address,
-      price: +form.price,
-      size: +form.size,
-      amenities: form.amenities
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-      description: form.description,
-      images: [form.image || areaImages[0]],
-      contactPhone: form.phone,
-      status: "pending",
-      hidden: false,
-      createdAt: new Date().toISOString(),
-    };
-    setRooms([room, ...rooms]);
-    setToast(true);
-    setTimeout(() => nav("/rooms"), 2200);
+    setStep(2);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  function confirmPayment() {
+    if (processing) return;
+    setProcessing(true);
+    setTimeout(() => {
+      const now = new Date().toISOString();
+      const roomId = `room-${Date.now()}`;
+      const room = {
+        id: roomId,
+        title: form.title.trim(),
+        area: form.area,
+        address: form.address.trim(),
+        price: +form.price,
+        size: +form.size,
+        amenities: form.amenities
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean),
+        description: form.description.trim(),
+        images: [form.image.trim() || areaImages[0]],
+        contactPhone: form.phone.trim(),
+        ownerId: user.id,
+        listingFee: LISTING_FEE,
+        durationDays: LISTING_DURATION_DAYS,
+        paymentStatus: "paid",
+        paymentMethod: method,
+        paymentTxCode: txCode,
+        approvedAt: null,
+        expiresAt: null,
+        renewalCount: 0,
+        refund: null,
+        rejectionReason: null,
+        status: "pending",
+        hidden: false,
+        createdAt: now,
+      };
+      const payment = {
+        id: `lpay-${Date.now()}`,
+        txCode,
+        roomId,
+        roomTitle: room.title,
+        ownerId: user.id,
+        type: "new-listing",
+        amount: LISTING_FEE,
+        durationDays: LISTING_DURATION_DAYS,
+        method,
+        status: "paid",
+        paidAt: now,
+        refundStatus: null,
+        refundTxCode: null,
+        refundEtaAt: null,
+      };
+      setRooms([room, ...rooms]);
+      setListingPayments([payment, ...listingPayments]);
+      setProcessing(false);
+      nav("/landlord?submitted=1");
+    }, 600);
+  }
+
   return (
     <div className="container page form-page">
-      <button className="back-link" onClick={() => nav("/rooms")}>
-        <ArrowLeft size={16} /> Back to rooms
+      <button className="back-link" onClick={() => nav("/landlord")}>
+        <ArrowLeft size={16} /> Back to My Listings
       </button>
       <div className="form-page-head">
-        <span className="eyebrow">SHARE A SPACE</span>
+        <span className="eyebrow">LANDLORD PORTAL</span>
         <h1>
           List your <em>room.</em>
         </h1>
-        <p>Tell us about the space. We'll review it before it goes live.</p>
+        <p>
+          Post your room, pay the simulated 50,000 VND / 30 days fee, and our
+          Admin team will review it.
+        </p>
       </div>
-      <form className="listing-form" onSubmit={submit}>
-        <div className="form-grid">
-          <Field label="Listing title" required error={errors.title} id="room-title">
-            <input
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              placeholder="Bright studio near the university"
-            />
-          </Field>
-          <Field label="Neighborhood" required id="room-area">
-            <select
-              value={form.area}
-              onChange={(e) => setForm({ ...form, area: e.target.value })}
+      <div className="stepper" aria-label="Listing submission steps">
+        <div
+          className={`step-item ${step === 1 ? "step-active" : "step-done"}`}
+        >
+          <span>{step > 1 ? <Check size={14} /> : "1"}</span>
+          <strong>Listing details</strong>
+        </div>
+        <div className="step-line" />
+        <div className={`step-item ${step === 2 ? "step-active" : ""}`}>
+          <span>2</span>
+          <strong>Pay 50,000 VND / 30 days</strong>
+        </div>
+        <div className="step-line" />
+        <div className="step-item">
+          <span>3</span>
+          <strong>Admin review</strong>
+        </div>
+      </div>
+
+      {step === 1 ? (
+        <form className="listing-form" onSubmit={validateStep1}>
+          <div className="fee-policy-box">
+            <CreditCard size={18} aria-hidden="true" />
+            <div>
+              <strong>Listing fee: 50,000 VND / 30 days (Demo)</strong>
+              <span>
+                Your 30-day countdown only starts once Admin approves the
+                listing. If rejected, 50,000 VND is refunded within 24 hours.
+              </span>
+            </div>
+          </div>
+          <div className="form-grid">
+            <Field
+              label="Listing title"
+              required
+              error={errors.title}
+              id="room-title"
             >
-              {areaList.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Street address" required error={errors.address} id="room-address">
-            <input
-              value={form.address}
-              onChange={(e) => setForm({ ...form, address: e.target.value })}
-              placeholder="Street, ward, district"
-              autoComplete="street-address"
-            />
-          </Field>
-          <Field label="Monthly rent (VND)" required error={errors.price} id="room-price">
-            <input
-              type="number"
-              value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-              placeholder="e.g. 3500000"
-            />
-          </Field>
-          <Field label="Room size (m²)" required error={errors.size} id="room-size">
-            <input
-              type="number"
-              value={form.size}
-              onChange={(e) => setForm({ ...form, size: e.target.value })}
-              placeholder="e.g. 24"
-            />
-          </Field>
-          <Field label="Contact phone" required error={errors.phone} id="room-phone">
-            <input
-              type="tel"
-              autoComplete="tel"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="0912345678"
-            />
-          </Field>
-          <Field label="Amenities (comma separated)" id="room-amenities">
-            <input
-              value={form.amenities}
-              onChange={(e) => setForm({ ...form, amenities: e.target.value })}
-            />
-          </Field>
-          <Field label="Photo URL" id="room-image">
-            <input
-              value={form.image}
-              onChange={(e) => setForm({ ...form, image: e.target.value })}
-              placeholder="Optional — we'll add a sample image"
-            />
-          </Field>
-          <div className="full-field">
-            <Field label="Description" required error={errors.description} id="room-desc">
-              <textarea
-                rows="5"
-                value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-                placeholder="What makes this room special?"
+              <input
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Bright studio near the university"
               />
             </Field>
+            <Field label="Neighborhood" required id="room-area">
+              <select
+                value={form.area}
+                onChange={(e) => setForm({ ...form, area: e.target.value })}
+              >
+                {areaList.map((a) => (
+                  <option key={a}>{a}</option>
+                ))}
+              </select>
+            </Field>
+            <Field
+              label="Street address"
+              required
+              error={errors.address}
+              id="room-address"
+            >
+              <input
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                placeholder="Street, ward, district"
+                autoComplete="street-address"
+              />
+            </Field>
+            <Field
+              label="Monthly rent (VND)"
+              required
+              error={errors.price}
+              id="room-price"
+            >
+              <input
+                type="number"
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+                placeholder="e.g. 3500000"
+              />
+            </Field>
+            <Field
+              label="Room size (m²)"
+              required
+              error={errors.size}
+              id="room-size"
+            >
+              <input
+                type="number"
+                value={form.size}
+                onChange={(e) => setForm({ ...form, size: e.target.value })}
+                placeholder="e.g. 24"
+              />
+            </Field>
+            <Field
+              label="Contact phone"
+              required
+              error={errors.phone}
+              id="room-phone"
+            >
+              <input
+                type="tel"
+                autoComplete="tel"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                placeholder="0912345678"
+              />
+            </Field>
+            <Field label="Amenities (comma separated)" id="room-amenities">
+              <input
+                value={form.amenities}
+                onChange={(e) =>
+                  setForm({ ...form, amenities: e.target.value })
+                }
+              />
+            </Field>
+            <Field label="Photo URL" id="room-image">
+              <input
+                value={form.image}
+                onChange={(e) => setForm({ ...form, image: e.target.value })}
+                placeholder="Optional — we'll add a sample image"
+              />
+            </Field>
+            <div className="full-field">
+              <Field
+                label="Description"
+                required
+                error={errors.description}
+                id="room-desc"
+              >
+                <textarea
+                  rows="5"
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  placeholder="What makes this room special?"
+                />
+              </Field>
+            </div>
+          </div>
+          <div className="form-submit">
+            <span>
+              <ShieldCheck size={16} /> 50,000 VND / 30 days (simulated). Full
+              refund within 24h if rejected.
+            </span>
+            <button className="button button-primary">
+              Continue to payment (50,000 VND) <ArrowRight size={16} />
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="listing-form">
+          <div className="listing-payment-summary">
+            <img
+              src={form.image.trim() || areaImages[0]}
+              alt={form.title}
+              className="viewing-thumb"
+            />
+            <div>
+              <span className="eyebrow">
+                {form.area} · {money(+form.price)}/mo
+              </span>
+              <h3>{form.title}</h3>
+              <p>{form.address}</p>
+            </div>
+            <div className="listing-payment-total">
+              <small>Listing fee (30 days)</small>
+              <strong>{moneyExact(LISTING_FEE)}</strong>
+            </div>
+          </div>
+          <div className="policy-grid">
+            <div>
+              <CalendarClock size={16} aria-hidden="true" />
+              <span>
+                <strong>30-day timer</strong> begins only after Admin approves
+              </span>
+            </div>
+            <div>
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>
+                <strong>Refund guarantee:</strong> 50,000 VND within 24h if
+                rejected
+              </span>
+            </div>
+            <div>
+              <RefreshCw size={16} aria-hidden="true" />
+              <span>
+                <strong>Renewal:</strong> 50,000 VND / +30 days anytime
+              </span>
+            </div>
+          </div>
+          <SimulatedPaymentPanel
+            amount={LISTING_FEE}
+            method={method}
+            setMethod={setMethod}
+            reference={txCode}
+          />
+          <div className="form-submit">
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => setStep(1)}
+              disabled={processing}
+            >
+              <ArrowLeft size={16} /> Back to details
+            </button>
+            <button
+              type="button"
+              className="button button-primary"
+              onClick={confirmPayment}
+              disabled={processing}
+            >
+              {processing ? (
+                "Processing demo payment…"
+              ) : (
+                <>
+                  <Check size={16} /> Pay 50,000 VND & submit (Demo)
+                </>
+              )}
+            </button>
           </div>
         </div>
-        <div className="form-submit">
-          <span>
-            <ShieldCheck size={16} /> New listings are reviewed before appearing
-            publicly.
-          </span>
-          <button className="button button-primary">
-            Submit for review <ArrowRight size={16} />
-          </button>
-        </div>
-      </form>
-      {toast && (
-        <Toast message="Listing submitted! It is now waiting for admin review." />
       )}
+    </div>
+  );
+}
+
+function RenewListingModal({ room, close, onRenewed }) {
+  const { rooms, setRooms, listingPayments, setListingPayments, user } =
+    useData();
+  const [method, setMethod] = useState("vietqr");
+  const [processing, setProcessing] = useState(false);
+  const [txCode] = useState(() => makeCode("TT-RENEW"));
+  const expired = isRoomExpired(room);
+  const currentDays = daysRemaining(room.expiresAt);
+  const newExpiresAt = computeRenewedExpiry(room);
+
+  function confirmRenewal() {
+    if (processing) return;
+    setProcessing(true);
+    setTimeout(() => {
+      const now = new Date().toISOString();
+      setRooms(
+        rooms.map((r) =>
+          r.id === room.id
+            ? {
+                ...r,
+                status: "published",
+                hidden: false,
+                expiresAt: newExpiresAt,
+                renewalCount: (r.renewalCount || 0) + 1,
+                lastRenewedAt: now,
+              }
+            : r,
+        ),
+      );
+      const payment = {
+        id: `lpay-${Date.now()}`,
+        txCode,
+        roomId: room.id,
+        roomTitle: room.title,
+        ownerId: user?.id || room.ownerId,
+        type: "renewal",
+        amount: LISTING_FEE,
+        durationDays: LISTING_DURATION_DAYS,
+        method,
+        status: "paid",
+        paidAt: now,
+        refundStatus: null,
+        refundTxCode: null,
+        refundEtaAt: null,
+      };
+      setListingPayments([payment, ...listingPayments]);
+      setProcessing(false);
+      onRenewed(room, newExpiresAt);
+    }, 600);
+  }
+
+  return (
+    <Modal title="Renew listing (+30 days)" close={close} wide>
+      <div className="renew-summary">
+        <div>
+          <strong>{room.title}</strong>
+          <small>
+            {expired
+              ? `Expired on ${formatDate(room.expiresAt)} · Renewing puts it back live immediately`
+              : `${currentDays} day${currentDays === 1 ? "" : "s"} left (current expiry: ${formatDate(room.expiresAt)})`}
+          </small>
+        </div>
+        <div className="renew-dates">
+          <span>
+            New expiry: <strong>{formatDate(newExpiresAt)}</strong>
+          </span>
+          <strong className="renew-price">{moneyExact(LISTING_FEE)}</strong>
+        </div>
+      </div>
+      <SimulatedPaymentPanel
+        amount={LISTING_FEE}
+        method={method}
+        setMethod={setMethod}
+        reference={txCode}
+      />
+      <div className="modal-footer-actions">
+        <button
+          type="button"
+          className="button button-outline"
+          onClick={close}
+          disabled={processing}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="button button-primary"
+          onClick={confirmRenewal}
+          disabled={processing}
+        >
+          {processing ? (
+            "Processing demo renewal…"
+          ) : (
+            <>
+              <RefreshCw size={15} /> Confirm renewal · 50,000 VND (Demo)
+            </>
+          )}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function LandlordPage() {
+  const { rooms, listingPayments, user } = useData();
+  const nav = useNavigate();
+  const location = useLocation();
+  const [tab, setTab] = useState("all");
+  const [renewRoom, setRenewRoom] = useState(null);
+  const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    if (user?.role !== "landlord") {
+      nav("/login?next=/landlord", { replace: true });
+    }
+  }, [user, nav]);
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("submitted") === "1") {
+      setToast(
+        "Listing fee paid (Demo) & submitted! Your 30-day countdown starts once Admin approves.",
+      );
+      const t = setTimeout(() => setToast(""), 4500);
+      return () => clearTimeout(t);
+    }
+  }, [location.search]);
+
+  if (user?.role !== "landlord") return null;
+
+  const myRooms = rooms.filter((r) => r.ownerId === user.id);
+  const myPayments = listingPayments.filter((p) => p.ownerId === user.id);
+  const activeRooms = myRooms.filter((r) => isRoomPublic(r));
+  const pendingRooms = myRooms.filter((r) => r.status === "pending");
+  const expiredRooms = myRooms.filter(
+    (r) => r.status === "published" && isRoomExpired(r),
+  );
+  const rejectedRooms = myRooms.filter((r) => r.status === "rejected");
+
+  const filteredRooms =
+    tab === "active"
+      ? activeRooms
+      : tab === "pending"
+        ? pendingRooms
+        : tab === "expired"
+          ? expiredRooms
+          : tab === "rejected"
+            ? rejectedRooms
+            : myRooms;
+
+  return (
+    <div className="container page">
+      <div className="page-intro">
+        <div>
+          <span className="eyebrow">LANDLORD STUDIO</span>
+          <h1>
+            My <em>listings.</em>
+          </h1>
+          <p>
+            Post rooms for 50,000 VND / 30 days, renew before expiry, and track
+            approvals or refunds.
+          </p>
+        </div>
+        <Link to="/rooms/new" className="button button-primary">
+          <Plus size={17} /> Post a room
+        </Link>
+      </div>
+
+      <div className="admin-stats admin-stats-4">
+        <div>
+          <span>Approved (Active)</span>
+          <strong>{activeRooms.length}</strong>
+        </div>
+        <div>
+          <span>Pending review</span>
+          <strong>{pendingRooms.length}</strong>
+        </div>
+        <div>
+          <span>Expired</span>
+          <strong>{expiredRooms.length}</strong>
+        </div>
+        <div>
+          <span>Rejected / Refunds</span>
+          <strong>{rejectedRooms.length}</strong>
+        </div>
+      </div>
+
+      <div className="tabs admin-tabs">
+        {[
+          ["all", "All listings", myRooms.length],
+          ["active", "Approved", activeRooms.length],
+          ["pending", "Pending", pendingRooms.length],
+          ["expired", "Expired", expiredRooms.length],
+          ["rejected", "Rejected", rejectedRooms.length],
+          ["transactions", "Transactions", myPayments.length],
+        ].map(([key, label, count]) => (
+          <button
+            key={key}
+            className={tab === key ? "active" : ""}
+            onClick={() => setTab(key)}
+          >
+            {label} <span>{count}</span>
+          </button>
+        ))}
+      </div>
+
+      {tab === "transactions" ? (
+        <div className="tx-list">
+          {myPayments.length ? (
+            myPayments.map((p) => (
+              <div className="tx-row" key={p.id}>
+                <div>
+                  <div className="tx-title-row">
+                    <strong>{p.roomTitle}</strong>
+                    <span className="tx-type-pill">
+                      {p.type === "renewal"
+                        ? "30-day renewal"
+                        : "New listing"}
+                    </span>
+                    {p.refundStatus === "processing" && (
+                      <span className="status-pill status-refunding">
+                        Refund within 24h
+                      </span>
+                    )}
+                    {p.refundStatus === "refunded" && (
+                      <span className="status-pill status-refunded">
+                        Refunded (Demo)
+                      </span>
+                    )}
+                  </div>
+                  <small>
+                    <span className="mono">{p.txCode}</span> ·{" "}
+                    {methodLabel(p.method)} · {formatDateTime(p.paidAt)}
+                    {p.refundTxCode ? (
+                      <>
+                        {" "}
+                        · Refund ref:{" "}
+                        <span className="mono">{p.refundTxCode}</span>
+                      </>
+                    ) : null}
+                  </small>
+                </div>
+                <div className="tx-amount">
+                  <strong>{moneyExact(p.amount)}</strong>
+                  <small>{p.durationDays} days</small>
+                </div>
+              </div>
+            ))
+          ) : (
+            <Empty
+              title="No listing payments yet"
+              body="Payments for new listings and renewals will appear here."
+            />
+          )}
+        </div>
+      ) : (
+        <div className="admin-list">
+          {filteredRooms.length ? (
+            filteredRooms.map((r) => {
+              const badge = listingStatusBadge(r);
+              const left = daysRemaining(r.expiresAt);
+              const expired = isRoomExpired(r);
+              return (
+                <div className="admin-card landlord-card" key={r.id}>
+                  <img
+                    src={r.images?.[0] || areaImages[0]}
+                    alt={r.title}
+                    loading="lazy"
+                  />
+                  <div className="admin-card-info">
+                    <span className="eyebrow">
+                      {r.area} · {money(r.price)}/mo
+                    </span>
+                    <h3>
+                      <Link to={`/rooms/${r.id}`}>{r.title}</Link>
+                    </h3>
+                    <p>{r.address}</p>
+                    <div className="landlord-meta-row">
+                      <span className={`status-pill status-${badge.key}`}>
+                        {badge.label}
+                      </span>
+                      {r.status === "pending" && (
+                        <small className="expiry-meta">
+                          <Clock3 size={13} aria-hidden="true" /> Paid 50,000
+                          VND · 30-day timer starts once approved
+                        </small>
+                      )}
+                      {r.status === "published" && !r.hidden && !expired && (
+                        <small
+                          className={`expiry-meta ${left !== null && left <= 5 ? "expiry-soon" : ""}`}
+                        >
+                          <CalendarClock size={13} aria-hidden="true" /> Live ·{" "}
+                          {left} day{left === 1 ? "" : "s"} left (expires{" "}
+                          {formatDate(r.expiresAt)})
+                        </small>
+                      )}
+                      {r.status === "published" && expired && (
+                        <small className="expiry-meta expiry-over">
+                          <AlertCircle size={13} aria-hidden="true" /> Expired
+                          on {formatDate(r.expiresAt)} · Hidden from search
+                        </small>
+                      )}
+                    </div>
+                    {r.status === "rejected" && (
+                      <div
+                        className={`refund-box ${r.refund?.status === "refunded" ? "refund-box-done" : ""}`}
+                      >
+                        {r.rejectionReason && (
+                          <p>
+                            <strong>Reason:</strong> {r.rejectionReason}
+                          </p>
+                        )}
+                        <div className="refund-box-foot">
+                          {r.refund?.status === "refunded" ? (
+                            <>
+                              <CheckCircle2 size={15} aria-hidden="true" />
+                              <span>
+                                <strong>50,000 VND refunded (Demo)</strong> ·
+                                Ref{" "}
+                                <span className="mono">{r.refund.txCode}</span>
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <RotateCcw size={15} aria-hidden="true" />
+                              <span>
+                                <strong>50,000 VND refund within 24h</strong> ·
+                                Est. by{" "}
+                                {formatDateTime(r.refund?.etaAt || r.rejectedAt)}{" "}
+                                · Ref{" "}
+                                <span className="mono">
+                                  {r.refund?.txCode || "—"}
+                                </span>
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div className="admin-card-actions landlord-actions">
+                    {r.status === "published" && !r.hidden && !expired && (
+                      <>
+                        <Link
+                          to={`/rooms/${r.id}`}
+                          className="button button-outline"
+                        >
+                          View
+                        </Link>
+                        <button
+                          type="button"
+                          className="button button-primary"
+                          onClick={() => setRenewRoom(r)}
+                        >
+                          <RefreshCw size={14} /> Renew (+30 days)
+                        </button>
+                      </>
+                    )}
+                    {r.status === "published" && expired && (
+                      <button
+                        type="button"
+                        className="button button-primary"
+                        onClick={() => setRenewRoom(r)}
+                      >
+                        <RefreshCw size={14} /> Renew (50,000 VND)
+                      </button>
+                    )}
+                    {r.status === "pending" && (
+                      <Link
+                        to={`/rooms/${r.id}`}
+                        className="button button-outline"
+                      >
+                        Preview
+                      </Link>
+                    )}
+                    {r.status === "rejected" && (
+                      <Link to="/rooms/new" className="button button-outline">
+                        Post revised
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <Empty
+              title="No listings in this tab"
+              body="Post a room listing to start reaching tenants on TimTro."
+              action={() => nav("/rooms/new")}
+              button="Post a room"
+            />
+          )}
+        </div>
+      )}
+
+      {renewRoom && (
+        <RenewListingModal
+          room={renewRoom}
+          close={() => setRenewRoom(null)}
+          onRenewed={(_room, newExpiry) => {
+            setRenewRoom(null);
+            setToast(
+              `Listing renewed! Active until ${formatDate(newExpiry)} (Demo).`,
+            );
+            setTimeout(() => setToast(""), 4200);
+          }}
+        />
+      )}
+      {toast && <Toast message={toast} />}
     </div>
   );
 }
@@ -2039,16 +2919,28 @@ function Login() {
         email,
         role: "user",
         profileId: "profile-me",
-        avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
+        avatar:
+          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80",
       });
       nav(next);
+    } else if (email === "landlord@timtro.demo" && password === "123456") {
+      setUser({
+        id: "landlord-demo",
+        name: "Mr. Tuan",
+        email,
+        role: "landlord",
+        avatar:
+          "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80",
+      });
+      nav(next && next !== "/" ? next : "/landlord");
     } else if (email === "admin@timtro.demo" && password === "admin123") {
       setUser({
         id: "admin-demo",
         name: "Jamie",
         email,
         role: "admin",
-        avatar: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
+        avatar:
+          "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80",
       });
       nav("/admin");
     } else setError("That email and password do not match our demo accounts.");
@@ -2128,6 +3020,31 @@ function Login() {
               type="button"
               className="demo-account-btn"
               onClick={() => {
+                setEmail("landlord@timtro.demo");
+                setPassword("123456");
+              }}
+            >
+              <img
+                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80"
+                alt="Mr. Tuan Landlord"
+                className="avatar avatar-small"
+              />
+              <div className="demo-account-info">
+                <span className="demo-account-name">
+                  Mr. Tuan{" "}
+                  <span className="demo-badge demo-badge-landlord">
+                    Landlord
+                  </span>
+                </span>
+                <span className="demo-account-cred">
+                  landlord@timtro.demo / 123456
+                </span>
+              </div>
+            </button>
+            <button
+              type="button"
+              className="demo-account-btn"
+              onClick={() => {
                 setEmail("admin@timtro.demo");
                 setPassword("admin123");
               }}
@@ -2154,23 +3071,182 @@ function Login() {
   );
 }
 
+function RejectListingModal({ room, close, onConfirm }) {
+  const [reason, setReason] = useState(REJECT_REASONS[0]);
+  return (
+    <Modal title="Reject listing & refund" close={close}>
+      <p className="modal-copy">
+        Select or enter a reason for rejecting <strong>{room.title}</strong>.
+      </p>
+      <div className="fee-policy-box fee-policy-warn">
+        <RotateCcw size={18} aria-hidden="true" />
+        <div>
+          <strong>Automatic 24-hour refund</strong>
+          <span>
+            Rejecting this listing will initiate a simulated{" "}
+            <strong>{moneyExact(room.listingFee || LISTING_FEE)}</strong> refund
+            to the landlord within 24 hours.
+          </span>
+        </div>
+      </div>
+      <div className="reason-chips">
+        {REJECT_REASONS.map((r) => (
+          <button
+            type="button"
+            key={r}
+            className={`reason-chip ${reason === r ? "selected" : ""}`}
+            onClick={() => setReason(r)}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
+      <form
+        className="form-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (reason.trim()) onConfirm(reason.trim());
+        }}
+      >
+        <Field label="Reason shown to landlord" required id="reject-reason">
+          <textarea
+            rows="3"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Explain why this listing cannot be approved..."
+          />
+        </Field>
+        <div className="modal-footer-actions">
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={close}
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={!reason.trim()}
+          >
+            Reject & initiate 24h refund
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function AdminPage() {
-  const { rooms, setRooms, user } = useData();
+  const { rooms, setRooms, listingPayments, setListingPayments, user } =
+    useData();
   const nav = useNavigate();
   const [tab, setTab] = useState("pending");
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [toast, setToast] = useState("");
   useEffect(() => {
     if (user?.role !== "admin") nav("/login?next=/admin", { replace: true });
   }, [user, nav]);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3800);
+  };
+
+  const tabCount = (k) =>
+    rooms.filter((r) =>
+      k === "hidden"
+        ? r.hidden
+        : k === "expired"
+          ? r.status === "published" && isRoomExpired(r)
+          : k === "published"
+            ? r.status === "published" && !r.hidden && !isRoomExpired(r)
+            : r.status === k,
+    ).length;
+
   const filtered = rooms.filter((r) =>
     tab === "hidden"
       ? r.hidden
-      : tab === "published"
-        ? r.status === "published" && !r.hidden
-        : r.status === tab,
+      : tab === "expired"
+        ? r.status === "published" && isRoomExpired(r)
+        : tab === "published"
+          ? r.status === "published" && !r.hidden && !isRoomExpired(r)
+          : r.status === tab,
   );
+
   function update(id, patch) {
     setRooms(rooms.map((r) => (r.id === id ? { ...r, ...patch } : r)));
   }
+
+  function approveRoom(room) {
+    const now = new Date().toISOString();
+    const expiresAt = new Date(
+      Date.now() + LISTING_DURATION_DAYS * DAY_MS,
+    ).toISOString();
+    update(room.id, {
+      status: "published",
+      hidden: false,
+      approvedAt: now,
+      expiresAt,
+      rejectionReason: null,
+      refund: null,
+    });
+    showToast("Listing approved! Live on TimTro for 30 days.");
+  }
+
+  function rejectRoom(room, reason) {
+    const now = new Date().toISOString();
+    const refund = {
+      amount: room.listingFee || LISTING_FEE,
+      status: "processing",
+      requestedAt: now,
+      etaAt: new Date(Date.now() + DAY_MS).toISOString(),
+      txCode: makeCode("RF"),
+    };
+    update(room.id, {
+      status: "rejected",
+      hidden: false,
+      rejectedAt: now,
+      rejectionReason: reason,
+      refund,
+    });
+    setListingPayments(
+      listingPayments.map((p) =>
+        p.roomId === room.id && p.type === "new-listing"
+          ? {
+              ...p,
+              refundStatus: "processing",
+              refundTxCode: refund.txCode,
+              refundEtaAt: refund.etaAt,
+            }
+          : p,
+      ),
+    );
+    setRejectTarget(null);
+    showToast(
+      `Listing rejected. ${moneyExact(refund.amount)} refund scheduled within 24 hours.`,
+    );
+  }
+
+  function markRefunded(room) {
+    const now = new Date().toISOString();
+    update(room.id, {
+      refund: {
+        ...room.refund,
+        status: "refunded",
+        completedAt: now,
+      },
+    });
+    setListingPayments(
+      listingPayments.map((p) =>
+        p.roomId === room.id && p.refundStatus === "processing"
+          ? { ...p, refundStatus: "refunded" }
+          : p,
+      ),
+    );
+    showToast("Simulated refund marked as completed (Demo).");
+  }
+
   if (user?.role !== "admin") return null;
   return (
     <div className="container page">
@@ -2180,31 +3256,37 @@ function AdminPage() {
           <h1>
             Admin <em>studio.</em>
           </h1>
-          <p>Review new spaces and keep the room board up to date.</p>
+          <p>
+            Review paid listings, start 30-day display timers on approval, and
+            handle 24-hour refunds for rejected posts.
+          </p>
         </div>
       </div>
-      <div className="admin-stats">
+      <div className="admin-stats admin-stats-4">
         <div>
           <span>Pending review</span>
-          <strong>{rooms.filter((r) => r.status === "pending").length}</strong>
+          <strong>{tabCount("pending")}</strong>
         </div>
         <div>
-          <span>Published spaces</span>
-          <strong>
-            {rooms.filter((r) => r.status === "published" && !r.hidden).length}
-          </strong>
+          <span>Approved (Active)</span>
+          <strong>{tabCount("published")}</strong>
         </div>
         <div>
-          <span>Hidden listings</span>
-          <strong>{rooms.filter((r) => r.hidden).length}</strong>
+          <span>Expired / Hidden</span>
+          <strong>{tabCount("expired") + tabCount("hidden")}</strong>
+        </div>
+        <div>
+          <span>Rejected (Refunds)</span>
+          <strong>{tabCount("rejected")}</strong>
         </div>
       </div>
       <div className="tabs admin-tabs">
         {[
-          ["pending", "Pending review"],
-          ["published", "Published"],
+          ["pending", "Pending"],
+          ["published", "Approved"],
+          ["expired", "Expired"],
           ["hidden", "Hidden"],
-          ["rejected", "Declined"],
+          ["rejected", "Rejected"],
         ].map(([k, v]) => (
           <button
             className={tab === k ? "active" : ""}
@@ -2212,86 +3294,124 @@ function AdminPage() {
             key={k}
           >
             {v}
-            <span>
-              {
-                rooms.filter((r) =>
-                  k === "hidden"
-                    ? r.hidden
-                    : k === "published"
-                      ? r.status === "published" && !r.hidden
-                      : r.status === k,
-                ).length
-              }
-            </span>
+            <span>{tabCount(k)}</span>
           </button>
         ))}
       </div>
       <div className="admin-list">
         {filtered.length ? (
-          filtered.map((r) => (
-            <div className="admin-card" key={r.id}>
-              <img src={r.images?.[0]} alt={r.title} loading="lazy" />
-              <div className="admin-card-info">
-                <span className="eyebrow">
-                  {r.area} · {money(r.price)}/mo
-                </span>
-                <h3>{r.title}</h3>
-                <p>{r.address}</p>
-                <span className={`status-pill status-${r.status}`}>
-                  {r.hidden ? "hidden" : r.status}
-                </span>
-              </div>
-              <div className="admin-card-actions">
-                {r.status === "pending" && (
-                  <>
+          filtered.map((r) => {
+            const badge = listingStatusBadge(r);
+            const left = daysRemaining(r.expiresAt);
+            return (
+              <div className="admin-card" key={r.id}>
+                <img src={r.images?.[0]} alt={r.title} loading="lazy" />
+                <div className="admin-card-info">
+                  <span className="eyebrow">
+                    {r.area} · {money(r.price)}/mo
+                    {r.paymentTxCode ? ` · Paid 50k (${r.paymentTxCode})` : ""}
+                  </span>
+                  <h3>{r.title}</h3>
+                  <p>{r.address}</p>
+                  <div className="landlord-meta-row">
+                    <span className={`status-pill status-${badge.key}`}>
+                      {badge.label}
+                    </span>
+                    {r.status === "pending" && (
+                      <small className="expiry-meta">
+                        30-day timer starts upon approval
+                      </small>
+                    )}
+                    {r.status === "published" &&
+                      !r.hidden &&
+                      !isRoomExpired(r) &&
+                      r.expiresAt && (
+                        <small className="expiry-meta">
+                          {left}d left · expires {formatDate(r.expiresAt)}
+                        </small>
+                      )}
+                    {r.status === "published" && isRoomExpired(r) && (
+                      <small className="expiry-meta expiry-over">
+                        Expired {formatDate(r.expiresAt)}
+                      </small>
+                    )}
+                    {r.status === "rejected" && r.refund && (
+                      <span
+                        className={`status-pill ${r.refund.status === "refunded" ? "status-refunded" : "status-refunding"}`}
+                      >
+                        {r.refund.status === "refunded"
+                          ? `Refunded (${r.refund.txCode})`
+                          : `Refund 50k / 24h (${r.refund.txCode})`}
+                      </span>
+                    )}
+                  </div>
+                  {r.status === "rejected" && r.rejectionReason && (
+                    <small className="admin-reject-reason">
+                      Reason: {r.rejectionReason}
+                    </small>
+                  )}
+                </div>
+                <div className="admin-card-actions">
+                  {r.status === "pending" && (
+                    <>
+                      <button
+                        className="button button-outline"
+                        onClick={() => setRejectTarget(r)}
+                      >
+                        Reject
+                      </button>
+                      <button
+                        className="button button-primary"
+                        onClick={() => approveRoom(r)}
+                      >
+                        <Check size={15} /> Approve (30 days)
+                      </button>
+                    </>
+                  )}
+                  {r.status === "published" && !r.hidden && (
                     <button
                       className="button button-outline"
-                      onClick={() => update(r.id, { status: "rejected" })}
+                      onClick={() => update(r.id, { hidden: true })}
                     >
-                      Decline
+                      Hide listing
                     </button>
+                  )}
+                  {r.hidden && (
                     <button
                       className="button button-primary"
-                      onClick={() => update(r.id, { status: "published" })}
+                      onClick={() => update(r.id, { hidden: false })}
                     >
-                      <Check size={15} /> Approve
+                      Restore listing
                     </button>
-                  </>
-                )}
-                {r.status === "published" && !r.hidden && (
-                  <button
-                    className="button button-outline"
-                    onClick={() => update(r.id, { hidden: true })}
-                  >
-                    Hide listing
-                  </button>
-                )}
-                {r.hidden && (
-                  <button
-                    className="button button-primary"
-                    onClick={() => update(r.id, { hidden: false })}
-                  >
-                    Restore listing
-                  </button>
-                )}
-                {r.status === "rejected" && (
-                  <button
-                    className="button button-outline"
-                    onClick={() => update(r.id, { status: "pending" })}
-                  >
-                    Reopen review
-                  </button>
-                )}
+                  )}
+                  {r.status === "rejected" &&
+                    r.refund?.status === "processing" && (
+                      <button
+                        className="button button-outline"
+                        onClick={() => markRefunded(r)}
+                      >
+                        Mark refunded (Demo)
+                      </button>
+                    )}
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         ) : (
           <Empty
             title="Nothing to review here"
-            body="New room listings will show up in this tab."
+            body="Room listings matching this status will show up here."
           />
         )}
       </div>
+      {rejectTarget && (
+        <RejectListingModal
+          room={rejectTarget}
+          close={() => setRejectTarget(null)}
+          onConfirm={(reason) => rejectRoom(rejectTarget, reason)}
+        />
+      )}
+      {toast && <Toast message={toast} />}
     </div>
   );
 }
@@ -2322,6 +3442,7 @@ function App() {
           <Route path="/connections" element={<ConnectionsPage />} />
           <Route path="/chat/:id" element={<ChatPage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/landlord" element={<LandlordPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

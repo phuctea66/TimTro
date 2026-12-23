@@ -221,6 +221,12 @@ img {
   border: 1px solid #fde68a;
 }
 
+.role-pill-landlord {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
 .role-pill-user {
   background: var(--wine-light);
   color: var(--wine);
@@ -2426,6 +2432,11 @@ img {
   color: #92400e;
 }
 
+.demo-badge-landlord {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
 .login-error {
   color: #dc2626;
   font-size: 13px;
@@ -2521,6 +2532,614 @@ img {
   font-size: 13px;
 }
 
+.admin-stats-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* ==========================================================================
+   Landlord Portal, Listing Fee Payment & 24h Refunds
+   ========================================================================== */
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.status-expired {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.status-hidden {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.status-refunding {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-refunded {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.preview-status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: var(--ink);
+  font-size: 14px;
+  margin-top: 14px;
+}
+
+.preview-status-banner .status-pill {
+  margin: 0 4px;
+}
+
+/* Stepper */
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.step-item > span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.step-item.step-active {
+  color: var(--wine);
+}
+
+.step-item.step-active > span {
+  background: var(--wine);
+  border-color: var(--wine);
+  color: #ffffff;
+}
+
+.step-item.step-done {
+  color: var(--ink);
+}
+
+.step-item.step-done > span {
+  background: var(--green-light);
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.step-line {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+  min-width: 16px;
+}
+
+/* Fee & Demo Banners */
+.fee-policy-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--wine-light);
+  border: 1px solid var(--wine-border);
+  color: var(--wine-dark);
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.fee-policy-box strong,
+.fee-policy-box span {
+  display: block;
+}
+
+.fee-policy-box span {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.fee-policy-warn {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #9a3412;
+  margin-bottom: 16px;
+}
+
+.fee-policy-warn span {
+  color: #7c2d12;
+}
+
+.demo-payment-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: var(--gold-subtle);
+  border: 1px solid #f0e36b;
+  color: #713f12;
+  font-size: 14px;
+  margin: 0 0 16px;
+}
+
+/* Listing Payment Summary (Step 2) */
+.listing-payment-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #f8fafc;
+  margin-bottom: 16px;
+}
+
+.viewing-thumb {
+  width: 112px;
+  height: 86px;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+
+.listing-payment-summary h3 {
+  margin: 4px 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.listing-payment-summary p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.listing-payment-total {
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.listing-payment-total small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.listing-payment-total strong {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--wine);
+}
+
+.policy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.policy-grid > div {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #ffffff;
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.policy-grid svg {
+  color: var(--wine);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Simulated Payment Panel */
+.payment-panel {
+  margin-bottom: 20px;
+}
+
+.method-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.method-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  border-radius: var(--radius);
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.method-card:hover {
+  border-color: #cbd5e1;
+}
+
+.method-card.selected {
+  border-color: var(--wine);
+  background: var(--wine-light);
+}
+
+.method-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
+  background: #f1f5f9;
+  color: var(--wine);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.method-card.selected .method-icon {
+  background: #ffffff;
+}
+
+.method-card strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.method-card small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+  margin-top: 2px;
+}
+
+.method-preview {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: var(--radius);
+  border: 1px dashed #cbd5e1;
+  background: #f8fafc;
+}
+
+.qr-preview {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.qr-mock-box {
+  width: 118px;
+  height: 118px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.qr-mock-box span {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--wine);
+}
+
+.qr-details p {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #334155;
+}
+
+.ref-copy-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.ref-copy-row .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.wallet-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.wallet-badge {
+  background: #a50064;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+
+.wallet-preview strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.wallet-preview p {
+  margin: 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+.receipt-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin: 0;
+}
+
+.receipt-grid dt {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.receipt-grid dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+/* Landlord Cards & Refunds */
+.landlord-card h3 a:hover {
+  color: var(--wine);
+}
+
+.landlord-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.expiry-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.expiry-soon {
+  color: #b45309;
+}
+
+.expiry-over {
+  color: #c2410c;
+}
+
+.refund-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  font-size: 12.5px;
+  color: #7c2d12;
+}
+
+.refund-box p {
+  margin: 0 0 6px !important;
+  color: #7c2d12 !important;
+  font-size: 12.5px !important;
+}
+
+.refund-box-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.refund-box-done {
+  background: var(--green-light);
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.admin-reject-reason {
+  display: block;
+  margin-top: 6px;
+  color: #9a3412;
+  font-size: 12.5px;
+}
+
+.landlord-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* Renew Modal */
+.renew-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  background: #f8fafc;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+
+.renew-summary strong {
+  display: block;
+  font-size: 15px;
+}
+
+.renew-summary small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.renew-dates {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.renew-dates span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.renew-price {
+  font-size: 18px !important;
+  color: var(--wine);
+  font-weight: 800;
+}
+
+.modal-footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+/* Transactions Tab */
+.tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #ffffff;
+}
+
+.tx-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.tx-title-row strong {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.tx-type-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.tx-row small {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.tx-amount {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.tx-amount strong {
+  display: block;
+  font-size: 15px;
+  color: var(--wine);
+  font-weight: 800;
+}
+
+/* Reject Modal Reason Chips */
+.reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.reason-chip {
+  border: 1px solid var(--line);
+  background: #ffffff;
+  color: #334155;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.16s ease;
+}
+
+.reason-chip:hover {
+  border-color: var(--wine);
+}
+
+.reason-chip.selected {
+  background: var(--wine-light);
+  border-color: var(--wine);
+  color: var(--wine);
+}
+
 /* ==========================================================================
    Responsive Adaptations (Tablet & Mobile)
    ========================================================================== */
@@ -2557,6 +3176,12 @@ img {
   }
   .login-art {
     display: none;
+  }
+  .admin-stats-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .policy-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2879,6 +3504,37 @@ img {
   .admin-card-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+  .admin-stats-4,
+  .method-grid,
+  .receipt-grid {
+    grid-template-columns: 1fr;
+  }
+  .stepper {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .step-line {
+    display: none;
+  }
+  .listing-payment-summary,
+  .renew-summary,
+  .qr-preview,
+  .wallet-preview,
+  .tx-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .listing-payment-total,
+  .renew-dates,
+  .tx-amount {
+    margin-left: 0;
+    text-align: left;
+  }
+  .viewing-thumb {
+    width: 100%;
+    height: 150px;
   }
 }
 

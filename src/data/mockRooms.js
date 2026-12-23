@@ -1,3 +1,6 @@
+const daysFromNow = (days) =>
+  new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+
 export const initialRooms = [
   {
     id: "room-1",
@@ -14,6 +17,17 @@ export const initialRooms = [
       "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1000&q=80"
     ],
     contactPhone: "0912345678",
+    ownerId: "landlord-demo",
+    listingFee: 50000,
+    durationDays: 30,
+    paymentStatus: "paid",
+    paymentMethod: "vietqr",
+    paymentTxCode: "TT-LIST-1001",
+    approvedAt: daysFromNow(-6),
+    expiresAt: daysFromNow(24),
+    renewalCount: 0,
+    refund: null,
+    rejectionReason: null,
     status: "published",
     hidden: false,
     createdAt: "2026-11-01T08:00:00Z"
@@ -32,6 +46,17 @@ export const initialRooms = [
       "https://images.unsplash.com/photo-1536376072261-38c75010e6c9?auto=format&fit=crop&w=1000&q=80"
     ],
     contactPhone: "0987654321",
+    ownerId: "landlord-demo",
+    listingFee: 50000,
+    durationDays: 30,
+    paymentStatus: "paid",
+    paymentMethod: "momo",
+    paymentTxCode: "TT-LIST-1002",
+    approvedAt: daysFromNow(-27),
+    expiresAt: daysFromNow(3),
+    renewalCount: 0,
+    refund: null,
+    rejectionReason: null,
     status: "published",
     hidden: false,
     createdAt: "2026-11-02T10:15:00Z"
@@ -157,6 +182,17 @@ export const initialRooms = [
       "https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1000&q=80"
     ],
     contactPhone: "0933221100",
+    ownerId: "landlord-demo",
+    listingFee: 50000,
+    durationDays: 30,
+    paymentStatus: "paid",
+    paymentMethod: "vietqr",
+    paymentTxCode: "TT-LIST-1009",
+    approvedAt: null,
+    expiresAt: null,
+    renewalCount: 0,
+    refund: null,
+    rejectionReason: null,
     status: "pending",
     hidden: false,
     createdAt: "2026-11-10T15:00:00Z"
@@ -174,8 +210,83 @@ export const initialRooms = [
       "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1000&q=80"
     ],
     contactPhone: "0977889900",
+    ownerId: "landlord-demo",
+    listingFee: 50000,
+    durationDays: 30,
+    paymentStatus: "paid",
+    paymentMethod: "bank-transfer",
+    paymentTxCode: "TT-LIST-1010",
+    approvedAt: null,
+    expiresAt: null,
+    renewalCount: 0,
+    refund: null,
+    rejectionReason: null,
     status: "pending",
     hidden: false,
     createdAt: "2026-11-11T10:00:00Z"
+  },
+  // Expired listing owned by landlord-demo (hidden from public, ready for renewal)
+  {
+    id: "room-11",
+    title: "Sunny Studio near My Dinh Station",
+    area: "Nam Tu Liem",
+    address: "24 Ham Nghi, Cau Dien, Nam Tu Liem, Hanoi",
+    price: 3400000,
+    size: 27,
+    amenities: ["Air Conditioning", "Wi-Fi", "Private Bathroom", "Elevator", "Balcony"],
+    description: "Bright studio apartment 5 minutes from My Dinh bus station and local cafes. Renew to put this listing back on public search.",
+    images: [
+      "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1000&q=80"
+    ],
+    contactPhone: "0912345678",
+    ownerId: "landlord-demo",
+    listingFee: 50000,
+    durationDays: 30,
+    paymentStatus: "paid",
+    paymentMethod: "vietqr",
+    paymentTxCode: "TT-LIST-1011",
+    approvedAt: daysFromNow(-35),
+    expiresAt: daysFromNow(-5),
+    renewalCount: 0,
+    refund: null,
+    rejectionReason: null,
+    status: "published",
+    hidden: false,
+    createdAt: daysFromNow(-36)
+  },
+  // Rejected listing owned by landlord-demo with simulated 24h refund processing
+  {
+    id: "room-12",
+    title: "Compact Room on Chua Boc Street",
+    area: "Dong Da",
+    address: "Chua Boc, Trung Liet, Dong Da, Hanoi",
+    price: 2100000,
+    size: 19,
+    amenities: ["Wi-Fi", "Air Conditioning", "Motorbike Parking"],
+    description: "Small tidy room close to Banking Academy and local shops.",
+    images: [
+      "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=1000&q=80"
+    ],
+    contactPhone: "0912345678",
+    ownerId: "landlord-demo",
+    listingFee: 50000,
+    durationDays: 30,
+    paymentStatus: "paid",
+    paymentMethod: "momo",
+    paymentTxCode: "TT-LIST-1012",
+    approvedAt: null,
+    expiresAt: null,
+    rejectedAt: daysFromNow(-0.2),
+    rejectionReason: "Listing photos were unclear and missing exact street number.",
+    refund: {
+      amount: 50000,
+      status: "processing",
+      requestedAt: daysFromNow(-0.2),
+      etaAt: daysFromNow(0.8),
+      txCode: "RF-LIST-1012"
+    },
+    status: "rejected",
+    hidden: false,
+    createdAt: daysFromNow(-0.5)
   }
 ];

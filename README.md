@@ -127,7 +127,8 @@ Hệ thống có sẵn các tài khoản demo để người dùng trải nghi�
 | Loại tài khoản | Email đăng nhập | Mật khẩu | Quyền hạn và tính năng |
 |---|---|---|---|
 | **Người dùng (User)** | `user@timtro.demo` | `123456` | Alex Nguyen: Xem phòng, đặt lịch, tạo hồ sơ, gửi/nhận kết nối và chat trực tiếp |
-| **Quản trị viên (Admin)** | `admin@timtro.demo` | `admin123` | Jamie (Admin): Truy cập trang Quản trị (`#/admin`), duyệt/từ chối tin đăng, ẩn/khôi phục tin |
+| **Chủ trọ (Landlord)** | `landlord@timtro.demo` | `123456` | Mr. Tuan: Truy cập `#/landlord`, đăng tin phòng (phí giả lập 50.000đ / 30 ngày), gia hạn 30 ngày và theo dõi duyệt/hoàn tiền |
+| **Quản trị viên (Admin)** | `admin@timtro.demo` | `admin123` | Jamie (Admin): Truy cập trang Quản trị (`#/admin`), duyệt/từ chối tin đăng (bắt đầu tính 30 ngày hoặc hoàn tiền 24h), ẩn/khôi phục tin |
 
 > **Mẹo:** Trên trang Đăng nhập (`#/login`), có sẵn 2 nút bấm nhanh **Quick Demo Sign In** cho User và Admin giúp đăng nhập chỉ với 1 click mà không cần gõ phím.
 
