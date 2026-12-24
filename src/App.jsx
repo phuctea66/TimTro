@@ -31,9 +31,11 @@ import {
   Clock3,
   Copy,
   CreditCard,
+  EyeOff,
   Heart,
   Home as HomeIcon,
   KeyRound,
+  Lock,
   MapPin,
   Menu,
   MessageCircle,
@@ -344,11 +346,24 @@ function Footer() {
         <div className="footer-links">
           <Link to="/rooms">Find a room</Link>
           <Link to="/roommates">Find a roommate</Link>
+          <Link to="/privacy">Data privacy</Link>
           <Link to="/login">Demo login</Link>
         </div>
         <div className="footer-note">
           Made for your next chapter <Sparkles size={14} className="inline text-brand-gold" aria-hidden="true" />
         </div>
+      </div>
+      <div className="container footer-pledge">
+        <span className="footer-pledge-text">
+          <ShieldCheck size={16} aria-hidden="true" />
+          <span>
+            <strong>No-Data-Selling Pledge:</strong> TimTro never sells, rents,
+            or trades your personal data to third parties.
+          </span>
+        </span>
+        <Link to="/privacy" className="inline-link">
+          Read policy <ArrowRight size={14} />
+        </Link>
       </div>
       <div className="container footer-bottom">
         <span>© 2026 TimTro. A home for new beginnings.</span>
@@ -592,6 +607,7 @@ function Home() {
         <div className="hero-bottom container">
           <span>THOUGHTFULLY MATCHED</span>
           <span>ROOMS WITH CHARACTER</span>
+          <span>ZERO DATA SELLING</span>
           <span>REAL PEOPLE, REAL CONNECTIONS</span>
         </div>
       </section>
@@ -672,6 +688,23 @@ function Home() {
             <ProfileCard profile={p} key={p.id} />
           ))}
         </div>
+      </section>
+      <section className="container privacy-strip" aria-labelledby="privacy-strip-title">
+        <div className="privacy-strip-icon">
+          <ShieldCheck size={24} aria-hidden="true" />
+        </div>
+        <div className="privacy-strip-copy">
+          <span className="eyebrow">PRIVACY FIRST</span>
+          <h2 id="privacy-strip-title">Your personal data is never for sale.</h2>
+          <p>
+            TimTro is funded by transparent landlord listing fees (50,000 VND /
+            30 days) — never by selling, renting, or trading user profiles,
+            phone numbers, or messages.
+          </p>
+        </div>
+        <Link to="/privacy" className="button button-outline">
+          Read privacy policy <ArrowRight size={16} />
+        </Link>
       </section>
       <section className="container closing-cta">
         <div>
@@ -1100,6 +1133,15 @@ function ViewingModal({ room, close, sent }) {
             rows="3"
           />
         </Field>
+        <p className="privacy-micro-note">
+          <ShieldCheck size={14} aria-hidden="true" />
+          <span>
+            Used only to coordinate this viewing — we never sell your data.{" "}
+            <Link to="/privacy" onClick={close} className="inline-policy-link">
+              Policy
+            </Link>
+          </span>
+        </p>
         <button className="button button-primary button-full">
           Send viewing request <ArrowRight size={16} aria-hidden="true" />
         </button>
@@ -1668,8 +1710,11 @@ function NewRoom() {
           </div>
           <div className="form-submit">
             <span>
-              <ShieldCheck size={16} /> 50,000 VND / 30 days (simulated). Full
-              refund within 24h if rejected.
+              <ShieldCheck size={16} aria-hidden="true" /> 50,000 VND / 30 days
+              (simulated) · Full refund within 24h if rejected ·{" "}
+              <Link to="/privacy" className="inline-policy-link">
+                No-data-selling policy
+              </Link>
             </span>
             <button className="button button-primary">
               Continue to payment (50,000 VND) <ArrowRight size={16} />
@@ -2416,7 +2461,11 @@ function NewProfile() {
         </div>
         <div className="form-submit">
           <span>
-            <ShieldCheck size={16} aria-hidden="true" /> Your details stay on this demo device.
+            <ShieldCheck size={16} aria-hidden="true" /> We never sell your data
+            — demo details stay on this device.{" "}
+            <Link to="/privacy" className="inline-policy-link">
+              Privacy policy
+            </Link>
           </span>
           <button className="button button-primary">
             Publish my profile <ArrowRight size={16} aria-hidden="true" />
@@ -3064,7 +3113,10 @@ function Login() {
           </div>
         </div>
         <div className="login-foot">
-          A thoughtful place to land <Sparkles size={13} className="inline text-brand-gold" aria-hidden="true" />
+          <ShieldCheck size={13} aria-hidden="true" /> We never sell your data ·{" "}
+          <Link to="/privacy" className="inline-policy-link">
+            Data Privacy Policy
+          </Link>
         </div>
       </div>
     </div>
@@ -3415,6 +3467,101 @@ function AdminPage() {
     </div>
   );
 }
+function PrivacyPolicyPage() {
+  const commitments = [
+    {
+      icon: Lock,
+      title: "Zero Data Selling",
+      body: "We never sell, rent, lease, or trade your phone number, email, habits, or contact history to brokers, advertisers, or data aggregators.",
+    },
+    {
+      icon: EyeOff,
+      title: "Consent-Only Sharing",
+      body: "Your contact info is only shared when you explicitly request a room viewing or accept a roommate connection — never exposed to spam lists.",
+    },
+    {
+      icon: CreditCard,
+      title: "Transparent Revenue Model",
+      body: "Platform sustainability comes from clear landlord listing & renewal fees (50,000 VND / 30 days), not from selling user data.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Full Control on Demo Device",
+      body: "All demo inputs stay locally in your browser (localStorage). You can clear all data anytime via Reset demo data in the footer.",
+    },
+  ];
+  const guarantees = [
+    "Never sell or share phone numbers, emails, or roommate profiles with third-party marketers or external brokers.",
+    "Never run hidden third-party ad trackers or behavioral data resale.",
+    "Never use viewing requests or chat messages for commercial data trading.",
+    "Always allow users to withdraw, hide listings, or wipe local demo data with one click.",
+  ];
+  return (
+    <div className="container page privacy-page">
+      <Link className="back-link" to="/">
+        <ArrowLeft size={16} /> Back home
+      </Link>
+      <div className="form-page-head">
+        <span className="eyebrow">DATA PRIVACY COMMITMENT</span>
+        <h1>
+          We never sell your <em>data.</em>
+        </h1>
+        <p>
+          Your contact details and lifestyle preferences are strictly used to
+          help you find a room or roommate — never sold, rented, or traded to
+          third parties.
+        </p>
+      </div>
+      <div className="privacy-pledge-hero" role="note">
+        <span className="privacy-pledge-icon">
+          <Lock size={24} aria-hidden="true" />
+        </span>
+        <div>
+          <strong>Strict No-Data-Selling Policy</strong>
+          <p>
+            TimTro is funded by transparent landlord listing fees (50,000 VND /
+            30 days) — never by monetizing or selling user profiles, phone
+            numbers, or messages.
+          </p>
+        </div>
+      </div>
+      <div className="privacy-grid">
+        {commitments.map(({ icon: Icon, title, body }) => (
+          <div className="privacy-card" key={title}>
+            <span className="privacy-card-icon">
+              <Icon size={20} aria-hidden="true" />
+            </span>
+            <h2>{title}</h2>
+            <p>{body}</p>
+          </div>
+        ))}
+      </div>
+      <section className="privacy-list-card">
+        <span className="eyebrow">WHAT WE NEVER DO & YOUR RIGHTS</span>
+        <h2>Our promise to every tenant and landlord</h2>
+        <ul className="privacy-checklist">
+          {guarantees.map((item) => (
+            <li key={item}>
+              <span className="privacy-check">
+                <Check size={14} aria-hidden="true" />
+              </span>
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="privacy-actions">
+        <Link to="/rooms" className="button button-primary">
+          Explore rooms <ArrowRight size={16} />
+        </Link>
+        <Link to="/roommates" className="button button-outline">
+          Find a roommate
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function NotFound() {
   return (
     <div className="container page">
@@ -3442,6 +3589,7 @@ function App() {
           <Route path="/connections" element={<ConnectionsPage />} />
           <Route path="/chat/:id" element={<ChatPage />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/landlord" element={<LandlordPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<NotFound />} />
